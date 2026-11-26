@@ -7,7 +7,7 @@ import {
   Phone, Plus, Trash2, X,
   Menu,
 } from "lucide-react";
-import { useSite } from "@/lib/site-content";
+import { robotsKey, useSite } from "@/lib/site-content";
 import { EditableImage, EditableText, RadiusButton, useImageRadius } from "@/components/editable";
 import { AdminBar } from "@/components/admin-bar";
 import { ChatWidget } from "@/components/chat-widget";
@@ -178,7 +178,7 @@ export function SitePage({ slug }: { slug: string }) {
         <BuilderSocialLinks id="footer" />
       </footer>
       <ChatWidget />
-      <AdminBar />
+      <AdminBar slug={slug} />
     </div>
   );
 }
@@ -326,11 +326,17 @@ function slugify(s: string) {
 }
 
 function PagesDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
-  const { json, save, t } = useSite();
+  const { json, raw, save, t } = useSite();
   const navigate = useNavigate();
   const pages = json<PageInfo[]>("pages", []);
   const toggleMenu = (slug: string) =>
     save({ pages: JSON.stringify(pages.map((p) => p.slug === slug ? { ...p, inMenu: p.inMenu === false } : p)) }).catch((e) => toast.error(e.message));
+  const toggleRobots = (slug: string) => {
+    const next = raw(robotsKey(slug)) === "noindex" ? "index" : "noindex";
+    save({ [robotsKey(slug)]: next })
+      .then(() => toast.success(next === "noindex" ? "Postavljeno na noindex" : "Postavljeno na index"))
+      .catch((e) => toast.error(e.message));
+  };
   const [sr, setSr] = useState("");
   const [en, setEn] = useState("");
   const [busy, setBusy] = useState(false);
@@ -368,14 +374,24 @@ function PagesDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: 
       <DialogContent className="text-foreground">
         <DialogHeader><DialogTitle>Stranice</DialogTitle></DialogHeader>
         <ul className="space-y-2">
-          <li className="rounded-lg border px-3 py-2 text-sm">Početna (glavna stranica)</li>
+          <li className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm">
+            <span>Početna (glavna stranica)</span>
+            <Button size="sm" variant={raw(robotsKey("home")) === "noindex" ? "secondary" : "outline"} onClick={() => toggleRobots("home")}>
+              {raw(robotsKey("home")) === "noindex" ? "Noindex" : "Index"}
+            </Button>
+          </li>
           {pages.map((p) => (
-            <li key={p.slug} className="flex items-center justify-between rounded-lg border px-3 py-2 text-sm">
+            <li key={p.slug} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm">
               <Link to="/p/$slug" params={{ slug: p.slug }} onClick={() => onOpenChange(false)} className="hover:underline">
                 {t(`page.${p.slug}.title`) || p.slug}
               </Link>
-              <label className="ml-auto mr-2 flex items-center gap-2 text-xs"><Switch checked={p.inMenu !== false} onCheckedChange={() => toggleMenu(p.slug)} /> U meniju</label>
-              <Button size="icon" variant="ghost" onClick={() => del(p.slug)} title="Obriši"><Trash2 /></Button>
+              <div className="ml-auto flex items-center gap-2">
+                <Button size="sm" variant={raw(robotsKey(p.slug)) === "noindex" ? "secondary" : "outline"} onClick={() => toggleRobots(p.slug)}>
+                  {raw(robotsKey(p.slug)) === "noindex" ? "Noindex" : "Index"}
+                </Button>
+                <label className="flex items-center gap-2 text-xs"><Switch checked={p.inMenu !== false} onCheckedChange={() => toggleMenu(p.slug)} /> U meniju</label>
+                <Button size="icon" variant="ghost" onClick={() => del(p.slug)} title="Obriši"><Trash2 /></Button>
+              </div>
             </li>
           ))}
         </ul>

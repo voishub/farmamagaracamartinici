@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { SiteProvider, contentQuery } from "@/lib/site-content";
+import { SiteProvider, contentQuery, robotsMeta } from "@/lib/site-content";
 import { SitePage } from "@/components/page-builder";
 
 export const Route = createFileRoute("/p/$slug")({
@@ -16,6 +16,7 @@ export const Route = createFileRoute("/p/$slug")({
         { property: "og:description", content: description },
         { property: "og:type", content: "website" },
         { name: "twitter:card", content: "summary" },
+        robotsMeta(loaderData, params.slug),
       ],
     };
   },

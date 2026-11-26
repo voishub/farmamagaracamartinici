@@ -4,6 +4,11 @@ import { queryOptions, useQueryClient, useSuspenseQuery } from "@tanstack/react-
 import { supabase } from "@/integrations/supabase/client";
 import { defaultImages, defaultTexts, type Lang } from "./content-defaults";
 
+export const robotsKey = (slug: string) => `robots:${slug}`;
+export function robotsMeta(content: Record<string, string> | undefined, slug: string) {
+  return { name: "robots", content: content?.[robotsKey(slug)] === "noindex" ? "noindex, nofollow" : "index, follow" };
+}
+
 export const contentQuery = queryOptions({
   queryKey: ["site_content"],
   queryFn: async () => {
@@ -26,6 +31,7 @@ type Ctx = {
   t: (key: string) => string;
   textFor: (key: string, lang: Lang) => string;
   img: (key: string) => string;
+  raw: (key: string) => string | undefined;
   json: <T,>(key: string, fallback: T) => T;
   isAdmin: boolean;
   editMode: boolean;
@@ -85,6 +91,7 @@ export function SiteProvider({ children }: { children: ReactNode }) {
   );
   const t = useCallback((key: string) => textFor(key, lang), [textFor, lang]);
   const img = useCallback((key: string) => content[`img:${key}`] || defaultImages[key] || "", [content]);
+  const raw = useCallback((key: string) => content[key], [content]);
 
   const json = useCallback(<T,>(key: string, fallback: T): T => {
     const raw = content[key];
@@ -101,7 +108,7 @@ export function SiteProvider({ children }: { children: ReactNode }) {
 
   return (
     <SiteCtx.Provider
-      value={{ lang, setLang, t, textFor, img, json, isAdmin, editMode: isAdmin && editMode, setEditMode, save, chatOpen, setChatOpen }}
+      value={{ lang, setLang, t, textFor, img, raw, json, isAdmin, editMode: isAdmin && editMode, setEditMode, save, chatOpen, setChatOpen }}
     >
       {children}
     </SiteCtx.Provider>

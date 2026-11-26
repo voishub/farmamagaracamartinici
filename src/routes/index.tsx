@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { SiteProvider, contentQuery } from "@/lib/site-content";
+import { SiteProvider, contentQuery, robotsMeta } from "@/lib/site-content";
 import { SitePage } from "@/components/page-builder";
 
 export const Route = createFileRoute("/")({
-  head: () => ({
+  loader: ({ context }) => context.queryClient.ensureQueryData(contentQuery),
+  head: ({ loaderData }) => ({
     meta: [
       { title: "Farma Magarica — magareće mlijeko s planine" },
       { name: "description", content: "Porodična farma magarica: priča o stadu, prirodno magareće mlijeko i asistent koji odgovara na pitanja." },
@@ -11,9 +12,9 @@ export const Route = createFileRoute("/")({
       { property: "og:description", content: "Porodična farma magarica i prirodno magareće mlijeko." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      robotsMeta(loaderData, "home"),
     ],
   }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(contentQuery),
   component: () => (
     <SiteProvider>
       <Page />

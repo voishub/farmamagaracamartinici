@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { SiteProvider, contentQuery } from "@/lib/site-content";
+import { SiteProvider, contentQuery, robotsMeta } from "@/lib/site-content";
 import { SitePage } from "@/components/page-builder";
 import { postLayoutSlug } from "@/components/posts";
 
@@ -17,6 +17,7 @@ export const Route = createFileRoute("/novosti/$slug")({
         { property: "og:description", content: excerpt },
         { property: "og:type", content: "article" },
         { name: "twitter:card", content: "summary" },
+        robotsMeta(loaderData, postLayoutSlug(params.slug)),
       ],
     };
   },

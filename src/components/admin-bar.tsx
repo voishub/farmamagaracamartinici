@@ -1,10 +1,10 @@
 import { useRef, useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { FileText, Loader2, LogOut, PencilLine, UserPlus } from "lucide-react";
+import { Eye, EyeOff, FileText, Loader2, LogOut, PencilLine, UserPlus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { useSite } from "@/lib/site-content";
+import { robotsKey, useSite } from "@/lib/site-content";
 import { addAdminByEmail } from "@/lib/admin.functions";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
@@ -12,17 +12,34 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-export function AdminBar() {
-  const { isAdmin, editMode, setEditMode } = useSite();
+export function AdminBar({ slug }: { slug: string }) {
+  const { isAdmin, editMode, setEditMode, raw, save } = useSite();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const [robotsBusy, setRobotsBusy] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
   const [adminEmail, setAdminEmail] = useState("");
   const [adminBusy, setAdminBusy] = useState(false);
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const router = useRouter();
 
   if (!isAdmin) return null;
+
+  const noindex = raw(robotsKey(slug)) === "noindex";
+  const toggleRobots = async () => {
+    setRobotsBusy(true);
+    try {
+      const next = noindex ? "index" : "noindex";
+      await save({ [robotsKey(slug)]: next });
+      await router.invalidate();
+      toast.success(next === "noindex" ? "Stranica je postavljena na noindex" : "Stranica je postavljena na index");
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setRobotsBusy(false);
+    }
+  };
 
   const onDoc = async (file?: File) => {
     if (!file) return;
@@ -79,6 +96,17 @@ export function AdminBar() {
           Uređivanje
           <Switch checked={editMode} onCheckedChange={setEditMode} />
         </label>
+        <span className="h-5 w-px bg-border" />
+        <Button
+          size="sm"
+          variant={noindex ? "secondary" : "ghost"}
+          onClick={toggleRobots}
+          disabled={robotsBusy}
+          title={noindex ? "Stranica je skrivena od pretraživača (noindex) — kliknite za index" : "Stranica je vidljiva pretraživačima (index) — kliknite za noindex"}
+        >
+          {noindex ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+          {noindex ? "Noindex" : "Index"}
+        </Button>
         <span className="h-5 w-px bg-border" />
         <input ref={input} type="file" accept=".docx,.txt,.md" hidden onChange={(e) => onDoc(e.target.files?.[0])} />
         <Button size="sm" variant="ghost" onClick={() => input.current?.click()} disabled={busy}>
