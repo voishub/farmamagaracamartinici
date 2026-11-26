@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { queryOptions, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { defaultImages, defaultTexts, type Lang } from "./content-defaults";
+import { scopedKey } from "./block-library";
 
 export const robotsKey = (slug: string) => `robots:${slug}`;
 export function robotsMeta(content: Record<string, string> | undefined, slug: string) {
@@ -119,4 +120,12 @@ export function useSite() {
   const c = useContext(SiteCtx);
   if (!c) throw new Error("useSite outside SiteProvider");
   return c;
+}
+
+export function ScopedSiteProvider({ scope, children }: { scope: string; children: ReactNode }) {
+  const parent = useSite();
+  const raw = (key: string) => parent.raw(scopedKey(scope, key));
+  const textFor = (key: string, lang: Lang) => raw(`t:${key}:${lang}`) ?? defaultTexts[key]?.[lang] ?? "";
+  const json = <T,>(key: string, fallback: T): T => { const value = raw(key); if (!value) return fallback; try { return JSON.parse(value) as T; } catch { return fallback; } };
+  return <SiteCtx.Provider value={{ ...parent, raw, json, textFor, t: (key) => textFor(key, parent.lang), img: (key) => raw(`img:${key}`) || defaultImages[key] || "", save: (entries) => parent.save(Object.fromEntries(Object.entries(entries).map(([key, value]) => [scopedKey(scope, key), value]))) }}>{children}</SiteCtx.Provider>;
 }

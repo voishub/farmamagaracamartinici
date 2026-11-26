@@ -7,7 +7,9 @@ import {
   Phone, Plus, Trash2, X,
   Menu,
 } from "lucide-react";
-import { robotsKey, useSite } from "@/lib/site-content";
+import { robotsKey, ScopedSiteProvider, useSite } from "@/lib/site-content";
+import { ImportBlockButton, SaveBlockButton } from "@/components/block-library";
+import { scopedKey, type LibraryBlock } from "@/lib/block-library";
 import { EditableImage, EditableText, RadiusButton, useImageRadius } from "@/components/editable";
 import { AdminBar } from "@/components/admin-bar";
 import { ChatWidget } from "@/components/chat-widget";
@@ -24,7 +26,7 @@ import { PostIntro, PostsBlock } from "@/components/posts";
 import { MenuEditor, type MenuTarget } from "@/components/menu-editor";
 import { availableSectionLinks, defaultSectionLinks, sectionAnchor, type SectionMenuLink } from "@/lib/menu-links";
 
-export type Block = { id: string; type: string };
+export type Block = LibraryBlock;
 export type PageInfo = { slug: string; inMenu?: boolean };
 
 const BUILTIN: Record<string, string> = {
@@ -103,9 +105,9 @@ export function SitePage({ slug }: { slug: string }) {
           id={sectionAnchor(b.id)}
           data-menu-section
           data-block-type={b.type}
-          data-anchor={json<SectionSettings | null>(`section-style:${b.id}`, null)?.anchor || undefined}
-          className={cn("relative", json<SectionSettings | null>(`section-style:${b.id}`, null) && b.type !== "section" && "builder-configured", editMode && "group/block", dragOver === i && dragFrom !== i && "ring-4 ring-edit ring-inset")}
-          style={(() => { const settings = json<SectionSettings | null>(`section-style:${b.id}`, null); return settings && b.type !== "section" ? sectionStyle(settings) : undefined; })()}
+          data-anchor={json<SectionSettings | null>(b.scope ? scopedKey(b.scope, `section-style:${b.sourceId ?? b.id}`) : `section-style:${b.id}`, null)?.anchor || undefined}
+          className={cn("relative", json<SectionSettings | null>(b.scope ? scopedKey(b.scope, `section-style:${b.sourceId ?? b.id}`) : `section-style:${b.id}`, null) && b.type !== "section" && "builder-configured", editMode && "group/block", dragOver === i && dragFrom !== i && "ring-4 ring-edit ring-inset")}
+          style={(() => { const settings = json<SectionSettings | null>(b.scope ? scopedKey(b.scope, `section-style:${b.sourceId ?? b.id}`) : `section-style:${b.id}`, null); return settings && b.type !== "section" ? sectionStyle(settings) : undefined; })()}
           onDragOver={(e) => {
             if (dragFrom === null) return;
             e.preventDefault();
@@ -136,16 +138,18 @@ export function SitePage({ slug }: { slug: string }) {
               </span>
               <IconBtn title="Pomjeri gore" onClick={() => move(i, i - 1)} disabled={i === 0}><ArrowUp className="size-4" /></IconBtn>
               <IconBtn title="Pomjeri dolje" onClick={() => move(i, i + 1)} disabled={i === blocks.length - 1}><ArrowDown className="size-4" /></IconBtn>
-              <SectionSettingsButton id={b.id} />
+              <SaveBlockButton block={b} />
+              {b.scope ? <ScopedSiteProvider scope={b.scope}><SectionSettingsButton id={b.sourceId ?? b.id} /></ScopedSiteProvider> : <SectionSettingsButton id={b.id} />}
               <IconBtn title="Obriši blok" onClick={() => remove(i)}><Trash2 className="size-4" /></IconBtn>
             </div>
           )}
-          <RenderBlock block={b} />
+          {b.scope ? <ScopedSiteProvider scope={b.scope}><RenderBlock block={{ ...b, id: b.sourceId ?? b.id }} /></ScopedSiteProvider> : <RenderBlock block={b} />}
         </div>
       ))}
 
       {editMode && (
-        <div className="mx-auto flex max-w-6xl justify-center px-6 py-10">
+        <div className="mx-auto flex max-w-6xl flex-wrap justify-center gap-3 px-6 py-10">
+          <ImportBlockButton onImport={async (block, entries) => { await save({ ...entries, [layoutKey(slug)]: JSON.stringify([...blocks, block]) }); }} />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button size="lg" className="bg-edit text-edit-foreground hover:bg-edit/90">
