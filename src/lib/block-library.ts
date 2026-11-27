@@ -31,6 +31,17 @@ export function captureBlock(block: LibraryBlock, reader: Reader, column?: unkno
   const id = block.sourceId ?? block.id;
   copy(`section-style:${id}`);
   copy("img-radius:all");
+  const extraRaw = read(`extra:${id}`);
+  if (extraRaw) {
+    entries[`extra:${id}`] = extraRaw;
+    for (const el of JSON.parse(extraRaw) as { id: string; type: string }[]) {
+      if (["title", "text", "collapsible"].includes(el.type)) text(`element.${el.id}`);
+      if (el.type === "collapsible") text(`element.${el.id}.title`);
+      if (el.type === "image") image(`element.${el.id}`);
+      if (el.type === "gallery") gallery(el.id);
+      if (["button", "social", "contact"].includes(el.type)) copy(`${el.type}:${el.id}`);
+    }
+  }
   if (block.type === "section") {
     const columns = column ? [column] : JSON.parse(read(`section:${id}`) ?? "[]") as unknown[];
     entries[`section:${id}`] = JSON.stringify(columns);

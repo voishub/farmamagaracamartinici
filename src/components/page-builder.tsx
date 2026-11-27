@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import {
   ArrowDown, ArrowUp, Baby, ChevronLeft, ChevronRight, Clock, Droplets, FilePlus2, GripVertical, Heart, ImagePlus, Loader2, Mail, MapPin,
   Phone, Plus, Trash2, X,
-  Menu,
+  FolderInput, Menu,
 } from "lucide-react";
 import { robotsKey, ScopedSiteProvider, useSite } from "@/lib/site-content";
 import { ImportBlockButton, SaveBlockButton } from "@/components/block-library";
@@ -20,7 +20,8 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import logo from "@/assets/donkey-logo.png";
-import { FlexibleSection, SectionSettingsButton, sectionStyle, type Column, type SectionSettings } from "@/components/section-editor";
+import { FlexibleSection, SectionExtras, SectionSettingsButton, sectionStyle, type Column, type SectionSettings } from "@/components/section-editor";
+import { CollapsibleGroupSection, groupKey } from "@/components/collapsible-section";
 import { BuilderButton, BuilderSocialLinks } from "@/components/builder-actions";
 import { PostIntro, PostsBlock } from "@/components/posts";
 import { MenuEditor, type MenuTarget } from "@/components/menu-editor";
@@ -41,6 +42,7 @@ const BUILTIN: Record<string, string> = {
 };
 const CUSTOM: Record<string, string> = {
   section: "Sekcija 100% sa blokovima",
+  collapsibleGroup: "Sklopiva sekcija (Pročitaj više)",
   text: "Tekst",
   textImage: "Tekst sa slikom",
   gallery: "Galerija slika",
@@ -75,6 +77,44 @@ export function SitePage({ slug }: { slug: string }) {
       const anchor = json<SectionSettings | null>(b.scope ? scopedKey(b.scope, `section-style:${b.sourceId ?? b.id}`) : `section-style:${b.id}`, null)?.anchor;
       return { id: b.id, label: anchor ? `Sekcija ${idx + 1} (#${anchor})` : `Sekcija ${idx + 1}` };
     });
+  const collapsibleTargets = blocks
+    .filter((b) => b.type === "collapsibleGroup")
+    .map((b, idx) => {
+      const anchor = json<SectionSettings | null>(b.scope ? scopedKey(b.scope, `section-style:${b.sourceId ?? b.id}`) : `section-style:${b.id}`, null)?.anchor;
+      return { id: b.id, label: anchor ? `Sklopiva ${idx + 1} (#${anchor})` : `Sklopiva sekcija ${idx + 1}` };
+    });
+  const moveBlockIntoCollapsible = async (index: number, targetGroupId: string) => {
+    const item = blocks[index];
+    const target = blocks.find((b) => b.id === targetGroupId && b.type === "collapsibleGroup");
+    if (!item || !target || item.id === target.id) return;
+    const gKey = target.scope ? scopedKey(target.scope, groupKey(target.sourceId ?? target.id)) : groupKey(target.id);
+    const existing = json<Block[]>(gKey, []);
+    try {
+      await save({
+        [layoutKey(slug)]: JSON.stringify(blocks.filter((_, j) => j !== index)),
+        [gKey]: JSON.stringify([...existing, item]),
+      });
+      toast.success("Blok prebačen u sklopivu sekciju");
+    } catch {
+      toast.error("Prebacivanje nije uspjelo");
+    }
+  };
+  const ejectBlockFromCollapsible = async (groupBlock: Block, child: Block) => {
+    const gKey = groupBlock.scope ? scopedKey(groupBlock.scope, groupKey(groupBlock.sourceId ?? groupBlock.id)) : groupKey(groupBlock.id);
+    const existing = json<Block[]>(gKey, []).filter((c) => c.id !== child.id);
+    const idx = blocks.findIndex((b) => b.id === groupBlock.id);
+    const nextBlocks = [...blocks];
+    nextBlocks.splice(idx >= 0 ? idx + 1 : nextBlocks.length, 0, child);
+    try {
+      await save({
+        [gKey]: JSON.stringify(existing),
+        [layoutKey(slug)]: JSON.stringify(nextBlocks),
+      });
+      toast.success("Blok vraćen na stranicu");
+    } catch {
+      toast.error("Vraćanje nije uspjelo");
+    }
+  };
   const moveColumnBetweenSections = async (source: Block, column: Column, targetId: string) => {
     const target = blocks.find((b) => b.id === targetId && b.type === "section");
     if (!target || target.id === source.id) return;
@@ -164,6 +204,19 @@ export function SitePage({ slug }: { slug: string }) {
               </span>
               <IconBtn title="Pomjeri gore" onClick={() => move(i, i - 1)} disabled={i === 0}><ArrowUp className="size-4" /></IconBtn>
               <IconBtn title="Pomjeri dolje" onClick={() => move(i, i + 1)} disabled={i === blocks.length - 1}><ArrowDown className="size-4" /></IconBtn>
+              {b.type !== "collapsibleGroup" && collapsibleTargets.length > 0 && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button type="button" title="Prebaci u sklopivu sekciju" className="rounded-full p-1.5 hover:bg-edit-foreground/20"><FolderInput className="size-4" /></button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent>
+                    <DropdownMenuLabel>Prebaci u sklopivu sekciju</DropdownMenuLabel>
+                    {collapsibleTargets.map((t) => (
+                      <DropdownMenuItem key={t.id} onClick={() => moveBlockIntoCollapsible(i, t.id)}>{t.label}</DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
               <SaveBlockButton block={b} />
               {b.scope ? <ScopedSiteProvider scope={b.scope}><SectionSettingsButton id={b.sourceId ?? b.id} /></ScopedSiteProvider> : <SectionSettingsButton id={b.id} />}
               <IconBtn title="Obriši blok" onClick={() => remove(i)}><Trash2 className="size-4" /></IconBtn>
@@ -171,10 +224,10 @@ export function SitePage({ slug }: { slug: string }) {
           )}
           {b.scope ? (
             <ScopedSiteProvider scope={b.scope}>
-              <RenderBlock block={{ ...b, id: b.sourceId ?? b.id }} moveTargets={sectionTargets.filter((t) => t.id !== b.id)} onMoveColumnToSection={(col, targetId) => moveColumnBetweenSections(b, col, targetId)} />
+              <RenderBlock block={{ ...b, id: b.sourceId ?? b.id }} moveTargets={sectionTargets.filter((t) => t.id !== b.id)} onMoveColumnToSection={(col, targetId) => moveColumnBetweenSections(b, col, targetId)} onEjectFromCollapsible={(child) => ejectBlockFromCollapsible(b, child)} />
             </ScopedSiteProvider>
           ) : (
-            <RenderBlock block={b} moveTargets={sectionTargets.filter((t) => t.id !== b.id)} onMoveColumnToSection={(col, targetId) => moveColumnBetweenSections(b, col, targetId)} />
+            <RenderBlock block={b} moveTargets={sectionTargets.filter((t) => t.id !== b.id)} onMoveColumnToSection={(col, targetId) => moveColumnBetweenSections(b, col, targetId)} onEjectFromCollapsible={(child) => ejectBlockFromCollapsible(b, child)} />
           )}
         </div>
       ))}
@@ -444,24 +497,47 @@ function PagesDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: 
   );
 }
 
-function RenderBlock({ block, moveTargets, onMoveColumnToSection }: { block: Block; moveTargets?: { id: string; label: string }[]; onMoveColumnToSection?: (column: Column, targetBlockId: string) => Promise<void> }) {
-  switch (block.type) {
-    case "section": return <FlexibleSection id={block.id} renderGallery={(id) => <GalleryBlock id={id} embedded />} moveTargets={moveTargets} onMoveColumnToSection={onMoveColumnToSection} />;
-    case "hero": return <HeroBlock />;
-    case "story": return <StoryBlock />;
-    case "milk": return <MilkBlock />;
-    case "education": return <InfoBlock id="education" anchor="edukacije" imageAlt="Edukacije na farmi" />;
-    case "visits": return <InfoBlock id="visits" anchor="posjete" imageAlt="Posjeta farmi" reverse tinted />;
-    case "apartments": return <InfoBlock id="apartments" anchor="apartmani" imageAlt="Apartmani na farmi" />;
-    case "chat": return <ChatBlock />;
-    case "contact": return <ContactBlock />;
-    case "text": return <TextBlock id={block.id} />;
-    case "textImage": return <TextImageBlock id={block.id} />;
-    case "gallery": return <GalleryBlock id={block.id} />;
-    case "posts": return <PostsBlock id={block.id} />;
-    case "postIntro": return <PostIntro slug={block.id.replace(/^postintro-/, "")} />;
-    default: return null;
+function RenderBlock({ block, moveTargets, onMoveColumnToSection, onEjectFromCollapsible }: { block: Block; moveTargets?: { id: string; label: string }[] | undefined; onMoveColumnToSection?: ((column: Column, targetBlockId: string) => Promise<void>) | undefined; onEjectFromCollapsible?: ((child: Block) => Promise<void>) | undefined }) {
+  const renderGallery = (id: string) => <GalleryBlock id={id} embedded />;
+  if (block.type === "section") {
+    return <FlexibleSection id={block.id} renderGallery={renderGallery} moveTargets={moveTargets} onMoveColumnToSection={onMoveColumnToSection} />;
   }
+  if (block.type === "collapsibleGroup") {
+    return (
+      <CollapsibleGroupSection
+        id={block.id}
+        blockLabel={(t) => BUILTIN[t] ?? CUSTOM[t] ?? t}
+        addableTypes={Object.entries(CUSTOM).filter(([t]) => t !== "collapsibleGroup")}
+        onEjectBlock={onEjectFromCollapsible ?? (async () => {})}
+        renderChild={(child) => <RenderBlock block={child} moveTargets={moveTargets} onMoveColumnToSection={onMoveColumnToSection} />}
+      />
+    );
+  }
+  const content = (() => {
+    switch (block.type) {
+      case "hero": return <HeroBlock />;
+      case "story": return <StoryBlock />;
+      case "milk": return <MilkBlock />;
+      case "education": return <InfoBlock id="education" anchor="edukacije" imageAlt="Edukacije na farmi" />;
+      case "visits": return <InfoBlock id="visits" anchor="posjete" imageAlt="Posjeta farmi" reverse tinted />;
+      case "apartments": return <InfoBlock id="apartments" anchor="apartmani" imageAlt="Apartmani na farmi" />;
+      case "chat": return <ChatBlock />;
+      case "contact": return <ContactBlock />;
+      case "text": return <TextBlock id={block.id} />;
+      case "textImage": return <TextImageBlock id={block.id} />;
+      case "gallery": return <GalleryBlock id={block.id} />;
+      case "posts": return <PostsBlock id={block.id} />;
+      case "postIntro": return <PostIntro slug={block.id.replace(/^postintro-/, "")} />;
+      default: return null;
+    }
+  })();
+  if (!content) return null;
+  return (
+    <>
+      {content}
+      <SectionExtras id={block.id} renderGallery={renderGallery} />
+    </>
+  );
 }
 
 function HeroBlock() {

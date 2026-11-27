@@ -149,3 +149,109 @@ export function FlexibleSection({ id, renderGallery, moveTargets, onMoveColumnTo
       <DialogFooter><Button variant="outline" onClick={() => setSelected(null)}>Otkaži</Button><Button disabled={busy} onClick={async () => { if (!selected) return; const next = columns.map((c) => c.id !== selected.column ? c : selected.element ? { ...c, elements: c.elements.map((el) => el.id === selected.element ? { ...el, padding, margin: elMargins.d, marginTablet: elMargins.t, marginMobile: elMargins.m, ...(el.type === "spacer" ? { height: heights.d, heightTablet: heights.t, heightMobile: heights.m } : {}) } : el) } : { ...c, padding, gap, marginTop: margins.d.top, marginRight: margins.d.right, marginBottom: margins.d.bottom, marginLeft: margins.d.left, marginsTablet: margins.t, marginsMobile: margins.m }); if (await persist(next)) setSelected(null); }}>Sačuvaj</Button></DialogFooter></DialogContent></Dialog>
   </section>;
 }
+
+export function SectionExtras({ id, renderGallery }: { id: string; renderGallery: (id: string) => ReactNode }) {
+  const { json, save, editMode } = useSite();
+  const key = `extra:${id}`;
+  const elements = json<SectionElement[]>(key, []);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [padding, setPadding] = useState(0);
+  const [elMargins, setElMargins] = useState<Record<Device, number>>({ d: 0, t: 0, m: 0 });
+  const [heights, setHeights] = useState<Record<Device, number>>({ d: 40, t: 40, m: 40 });
+  const [device, setDevice] = useState<Device>("d");
+  const [busy, setBusy] = useState(false);
+  const selectedEl = selectedId ? elements.find((e) => e.id === selectedId) : undefined;
+
+  if (!editMode && elements.length === 0) return null;
+
+  const persist = async (next: SectionElement[], extra: Record<string, string> = {}) => {
+    setBusy(true);
+    try { await save({ [key]: JSON.stringify(next), ...extra }); return true; }
+    catch { toast.error("Promjena nije sačuvana"); return false; }
+    finally { setBusy(false); }
+  };
+  const addElement = (type: ElementKind) => {
+    const eid = uid();
+    const extra: Record<string, string> = {};
+    if (type === "title" || type === "text") { extra[`t:element.${eid}:sr`] = type === "title" ? "Novi naslov" : "Novi tekst"; extra[`t:element.${eid}:en`] = type === "title" ? "New title" : "New text"; }
+    if (type === "collapsible") { extra[`t:element.${eid}.title:sr`] = "Kliknite za više"; extra[`t:element.${eid}.title:en`] = "Click for more"; extra[`t:element.${eid}:sr`] = "Skriveni tekst koji se otvara klikom."; extra[`t:element.${eid}:en`] = "Hidden text revealed on click."; }
+    persist([...elements, { id: eid, type, margin: 0, padding: 0, ...(type === "spacer" ? { height: 40 } : {}) }], extra);
+  };
+  const moveEl = (index: number, dir: number) => {
+    const target = index + dir;
+    if (target < 0 || target >= elements.length) return;
+    const next = [...elements];
+    const current = next[index];
+    const other = next[target];
+    if (!current || !other) return;
+    next[index] = other;
+    next[target] = current;
+    persist(next);
+  };
+
+  return (
+    <div className="mx-auto max-w-6xl px-6 pb-6">
+      {editMode && <datalist id="builder-width-presets">{widthPresets.map((w) => <option key={w} value={w} />)}</datalist>}
+      {elements.length > 0 && (
+        <div className="flex min-w-0 flex-wrap gap-4 pt-4">
+          {elements.map((el, i) => {
+            const elWidth = el.width ?? 100;
+            return (
+              <div key={el.id} className="builder-element min-w-0" style={{ padding: el.padding, "--mt-d": px(el.margin), "--mt-t": px(el.marginTablet), "--mt-m": px(el.marginMobile), "--el-width": widthFactor(elWidth), "--el-gap": "16px" } as CSSProperties}>
+                {editMode && (
+                  <div className="mb-2 flex flex-wrap items-center gap-1 text-foreground">
+                    <span className="mr-auto text-xs">{kinds.find((k) => k.type === el.type)?.label}</span>
+                    <WidthInput value={elWidth} onChange={(width) => persist(elements.map((item) => item.id === el.id ? { ...item, width } : item))} ariaLabel="Širina objekta" compact />
+                    <Button size="icon-xs" variant="outline" title="Pomjeri gore" aria-label="Pomjeri gore" disabled={i === 0 || busy} onClick={() => moveEl(i, -1)}><ArrowUp /></Button>
+                    <Button size="icon-xs" variant="outline" title="Pomjeri dolje" aria-label="Pomjeri dolje" disabled={i === elements.length - 1 || busy} onClick={() => moveEl(i, 1)}><ArrowDown /></Button>
+                    <Button size="icon-xs" variant="outline" title="Razmaci objekta" aria-label="Razmaci objekta" onClick={() => { setSelectedId(el.id); setPadding(el.padding); setElMargins({ d: el.margin, t: el.marginTablet ?? 0, m: el.marginMobile ?? 0 }); setHeights({ d: el.height ?? 40, t: el.heightTablet ?? el.height ?? 40, m: el.heightMobile ?? el.height ?? 40 }); setDevice("d"); }}><Settings2 /></Button>
+                    <Button size="icon-xs" variant="outline" title="Obriši objekat" aria-label="Obriši objekat" disabled={busy} onClick={() => { if (confirm("Obrisati objekat?")) persist(elements.filter((item) => item.id !== el.id)); }}><Trash2 /></Button>
+                  </div>
+                )}
+                {el.type === "title" && <EditableText k={`element.${el.id}`} as="h2" className="break-words text-4xl font-semibold leading-tight" />}
+                {el.type === "text" && <EditableText k={`element.${el.id}`} as="p" className="whitespace-pre-line break-words text-lg leading-relaxed" />}
+                {el.type === "image" && <EditableImage k={`element.${el.id}`} alt="" />}
+                {el.type === "gallery" && renderGallery(el.id)}
+                {el.type === "button" && <BuilderButton id={el.id} />}
+                {el.type === "social" && <BuilderSocialLinks id={el.id} />}
+                {el.type === "contact" && <BuilderContact id={el.id} />}
+                {el.type === "spacer" && <div aria-hidden className={`builder-spacer ${editMode ? "border border-dashed border-edit/50 text-center text-xs text-muted-foreground" : ""}`} style={{ "--sp-d": px(el.height ?? 40), "--sp-t": px(el.heightTablet), "--sp-m": px(el.heightMobile) } as CSSProperties}>{editMode ? `${el.height ?? 40}px` : null}</div>}
+                {el.type === "posts" && <PostsBlock id={el.id} embedded />}
+                {el.type === "collapsible" && (editMode ? <div className="rounded-md border border-border p-4"><EditableText k={`element.${el.id}.title`} as="h3" className="text-xl font-semibold" /><EditableText k={`element.${el.id}`} as="p" className="mt-3 whitespace-pre-line text-lg leading-relaxed" /></div> : <details className="group rounded-md border border-border p-4"><summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-xl font-semibold"><EditableText k={`element.${el.id}.title`} as="span" /><ChevronDown className="size-5 shrink-0 transition-transform group-open:rotate-180" /></summary><EditableText k={`element.${el.id}`} as="p" className="mt-3 whitespace-pre-line text-lg leading-relaxed" /></details>)}
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {editMode && (
+        <div className="mt-3 flex justify-center">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" disabled={busy} className="border-dashed border-edit text-foreground"><Plus /> Dodaj element u sekciju</Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              <DropdownMenuLabel>Izaberi element</DropdownMenuLabel>
+              {kinds.map(({ type, label, icon: Icon }) => (
+                <DropdownMenuItem key={type} onClick={() => addElement(type)}><Icon /> {label}</DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      )}
+      <Dialog open={!!selectedId} onOpenChange={(open) => { if (!open) setSelectedId(null); }}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto">
+          <DialogHeader><DialogTitle>Razmaci objekta</DialogTitle></DialogHeader>
+          <NumberSetting label="Unutrašnji razmak" value={padding} onChange={setPadding} />
+          <Label>Ekran</Label>
+          <div className="flex flex-wrap gap-2">{([["d", "Veliki ekran"], ["t", "Tablet"], ["m", "Mobilni"]] as const).map(([d, label]) => <Button key={d} size="sm" variant={device === d ? "default" : "outline"} aria-pressed={device === d} onClick={() => setDevice(d)}>{label}</Button>)}</div>
+          <NumberSetting label="Margina iznad objekta" value={elMargins[device]} onChange={(v) => setElMargins((m) => ({ ...m, [device]: v }))} min={-240} />
+          {selectedEl?.type === "spacer" && <NumberSetting label="Visina razmaka" value={heights[device]} onChange={(v) => setHeights((h) => ({ ...h, [device]: v }))} max={800} />}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setSelectedId(null)}>Otkaži</Button>
+            <Button disabled={busy} onClick={async () => { if (!selectedId) return; const next = elements.map((el) => el.id === selectedId ? { ...el, padding, margin: elMargins.d, marginTablet: elMargins.t, marginMobile: elMargins.m, ...(el.type === "spacer" ? { height: heights.d, heightTablet: heights.t, heightMobile: heights.m } : {}) } : el); if (await persist(next)) setSelectedId(null); }}>Sačuvaj</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
