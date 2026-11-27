@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { robotsKey, ScopedSiteProvider, useSite } from "@/lib/site-content";
 import { ImportBlockButton, SaveBlockButton } from "@/components/block-library";
-import { scopedKey, type LibraryBlock } from "@/lib/block-library";
+import { captureBlock, scopedKey, type LibraryBlock } from "@/lib/block-library";
 import { EditableImage, EditableText, RadiusButton, useImageRadius } from "@/components/editable";
 import { AdminBar } from "@/components/admin-bar";
 import { ChatWidget } from "@/components/chat-widget";
@@ -20,7 +20,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import logo from "@/assets/donkey-logo.png";
-import { FlexibleSection, SectionSettingsButton, sectionStyle, type SectionSettings } from "@/components/section-editor";
+import { FlexibleSection, SectionSettingsButton, sectionStyle, type Column, type SectionSettings } from "@/components/section-editor";
 import { BuilderButton, BuilderSocialLinks } from "@/components/builder-actions";
 import { PostIntro, PostsBlock } from "@/components/posts";
 import { MenuEditor, type MenuTarget } from "@/components/menu-editor";
@@ -64,10 +64,36 @@ async function fileToDataUrl(file: File): Promise<string> {
 }
 
 export function SitePage({ slug }: { slug: string }) {
-  const { json, save, editMode } = useSite();
+  const { json, raw, textFor, img, save, editMode } = useSite();
   const blocks = json<Block[]>(layoutKey(slug), slug === "home" ? HOME_DEFAULT : slug.startsWith("post-") ? [{ id: `postintro-${slug.slice(5)}`, type: "postIntro" }] : []);
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const [dragOver, setDragOver] = useState<number | null>(null);
+
+  const sectionTargets = blocks
+    .filter((b) => b.type === "section")
+    .map((b, idx) => {
+      const anchor = json<SectionSettings | null>(b.scope ? scopedKey(b.scope, `section-style:${b.sourceId ?? b.id}`) : `section-style:${b.id}`, null)?.anchor;
+      return { id: b.id, label: anchor ? `Sekcija ${idx + 1} (#${anchor})` : `Sekcija ${idx + 1}` };
+    });
+  const moveColumnBetweenSections = async (source: Block, column: Column, targetId: string) => {
+    const target = blocks.find((b) => b.id === targetId && b.type === "section");
+    if (!target || target.id === source.id) return;
+    const sourceId = source.sourceId ?? source.id;
+    const targetBaseId = target.sourceId ?? target.id;
+    const sourceKey = source.scope ? scopedKey(source.scope, `section:${sourceId}`) : `section:${source.id}`;
+    const targetKey = target.scope ? scopedKey(target.scope, `section:${targetBaseId}`) : `section:${target.id}`;
+    const sourceCols = json<Column[]>(sourceKey, []).filter((c) => c.id !== column.id);
+    const targetCols = [...json<Column[]>(targetKey, []), column];
+    const extra: Record<string, string> = {};
+    if (source.scope !== target.scope) {
+      const captured = captureBlock(source, { raw, textFor, img }, column);
+      for (const [k, v] of Object.entries(captured)) {
+        if (k === `section:${sourceId}` || k === `section-style:${sourceId}` || k === "img-radius:all") continue;
+        extra[target.scope ? scopedKey(target.scope, k) : k] = v;
+      }
+    }
+    await save({ ...extra, [sourceKey]: JSON.stringify(sourceCols), [targetKey]: JSON.stringify(targetCols) });
+  };
 
   const persist = async (next: Block[]) => {
     try {
@@ -143,7 +169,13 @@ export function SitePage({ slug }: { slug: string }) {
               <IconBtn title="Obriši blok" onClick={() => remove(i)}><Trash2 className="size-4" /></IconBtn>
             </div>
           )}
-          {b.scope ? <ScopedSiteProvider scope={b.scope}><RenderBlock block={{ ...b, id: b.sourceId ?? b.id }} /></ScopedSiteProvider> : <RenderBlock block={b} />}
+          {b.scope ? (
+            <ScopedSiteProvider scope={b.scope}>
+              <RenderBlock block={{ ...b, id: b.sourceId ?? b.id }} moveTargets={sectionTargets.filter((t) => t.id !== b.id)} onMoveColumnToSection={(col, targetId) => moveColumnBetweenSections(b, col, targetId)} />
+            </ScopedSiteProvider>
+          ) : (
+            <RenderBlock block={b} moveTargets={sectionTargets.filter((t) => t.id !== b.id)} onMoveColumnToSection={(col, targetId) => moveColumnBetweenSections(b, col, targetId)} />
+          )}
         </div>
       ))}
 
@@ -412,9 +444,9 @@ function PagesDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: 
   );
 }
 
-function RenderBlock({ block }: { block: Block }) {
+function RenderBlock({ block, moveTargets, onMoveColumnToSection }: { block: Block; moveTargets?: { id: string; label: string }[]; onMoveColumnToSection?: (column: Column, targetBlockId: string) => Promise<void> }) {
   switch (block.type) {
-    case "section": return <FlexibleSection id={block.id} renderGallery={(id) => <GalleryBlock id={id} embedded />} />;
+    case "section": return <FlexibleSection id={block.id} renderGallery={(id) => <GalleryBlock id={id} embedded />} moveTargets={moveTargets} onMoveColumnToSection={onMoveColumnToSection} />;
     case "hero": return <HeroBlock />;
     case "story": return <StoryBlock />;
     case "milk": return <MilkBlock />;
