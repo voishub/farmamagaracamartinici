@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Architecture
+- Element placement uses responsive `position:<id>` overrides and a shared positioning wrapper; nested wrappers defer to the outer element. Why: every content type gets the same controls without duplicate editors, and small-screen placement stays independent.
 - Saved blocks use isolated content namespaces in the existing content table; imports copy snapshots into new namespaces while post lists remain global. Why: edits and section deletion must not alter saved templates, other pages, or stored posts.
 - Page texts/images live in `site_content` (keys `t:<key>:<sr|en>`, `img:<key>`); defaults in `src/lib/content-defaults.ts`. Why: mini page builder edits overrides only.
 - Images are stored as compressed data URLs in the database (public storage buckets are blocked) but served to browsers as cacheable files via /api/public/img/$key?v=<updated_at>. Why: keep page data small so pages render fast.

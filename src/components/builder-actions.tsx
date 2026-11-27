@@ -1,3 +1,4 @@
+import { PositionedElement } from "@/components/element-position";
 import { useState } from "react";
 import { Clock, Facebook, Globe, Instagram, Mail, MapPin, MessageCircle, Phone, Plus, Trash2, Youtube, MousePointerClick, Settings2, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -103,11 +104,11 @@ export function BuilderButton({ id, fallback, className, size }: { id: string; f
     ? (settings.hideMobile || settings.hideTablet ? "opacity-60" : "")
     : `${settings.hideMobile ? "max-md:hidden" : ""} ${settings.hideTablet ? "md:max-lg:hidden" : ""}`;
   return <>
-    <div className={`flex min-w-0 flex-wrap items-center gap-2 ${visibility}`}>
+    <PositionedElement id={`button.${id}`}><div className={`flex min-w-0 flex-wrap items-center gap-2 ${visibility}`}>
       {href ? <Button asChild variant={settings.variant} size={size} className={`h-auto min-h-9 max-w-full whitespace-normal break-words ${className ?? ""}`}><a href={href} onClick={(e) => { if (href.startsWith("#") && !settings.newTab) { e.preventDefault(); if (!scrollToAnchor(href)) toast.error(lang === "sr" ? "Sekcija nije pronađena" : "Section not found"); } }} target={settings.newTab ? "_blank" : undefined} rel={settings.newTab ? "noopener noreferrer" : undefined}>{label}</a></Button>
         : <Button variant={settings.variant} disabled={settings.action === "link"} size={size} className={`h-auto min-h-9 max-w-full whitespace-normal break-words ${className ?? ""}`} onClick={run}>{label}</Button>}
       {editMode && <Button variant="outline" size="icon-sm" aria-label="Podesi dugme" title="Podesi dugme" onClick={openDialog}><Settings2 /></Button>}
-    </div>
+    </div></PositionedElement>
     <Dialog open={open} onOpenChange={setOpen}><DialogContent className="max-h-[85vh] overflow-y-auto"><DialogHeader><DialogTitle>Podešavanje dugmeta</DialogTitle></DialogHeader>
       <Label className="flex flex-col gap-2">Tekst dugmeta (ME)<Input value={draft.sr} onChange={(e) => change({ sr: e.target.value })} /></Label>
       <Label className="flex flex-col gap-2">Tekst dugmeta (EN)<Input value={draft.en} onChange={(e) => change({ en: e.target.value })} /></Label>
@@ -149,14 +150,14 @@ export function BuilderSocialLinks({ id }: { id: string }) {
     finally { setBusy(false); }
   };
   return <>
-    <div className="flex flex-wrap items-center gap-2">
+    <PositionedElement id={`social.${id}`}><div className="flex flex-wrap items-center gap-2">
       {networks.map(({ id: networkId, name, Icon }) => {
         const href = safeBuilderLink(settings[networkId] ?? "");
         if (href) return <Button key={networkId} asChild variant="ghost" size="icon-lg"><a href={href} target="_blank" rel="noopener noreferrer" aria-label={name} title={name}><Icon className="size-5" /></a></Button>;
         return editMode ? <span key={networkId} className="flex size-10 items-center justify-center text-muted-foreground" title={name}><Icon className="size-5" /></span> : null;
       })}
       {editMode && <Button variant="outline" size="icon-sm" aria-label="Podesi društvene mreže" title="Podesi društvene mreže" onClick={() => { setDraft(settings); setOpen(true); }}><Settings2 /></Button>}
-    </div>
+    </div></PositionedElement>
     <Dialog open={open} onOpenChange={setOpen}><DialogContent><DialogHeader><DialogTitle>Društvene mreže</DialogTitle></DialogHeader>
       {networks.map(({ id: networkId, name, Icon }) => <Label key={networkId} className="flex flex-col gap-2"><span className="flex items-center gap-2"><Icon className="size-4" />{name}</span><Input type="url" placeholder="https://…" value={draft[networkId] ?? ""} onChange={(e) => setDraft((old) => ({ ...old, [networkId]: e.target.value }))} /></Label>)}
       <DialogFooter><Button variant="outline" onClick={() => setOpen(false)}>Otkaži</Button><Button disabled={busy} onClick={persist}>Sačuvaj</Button></DialogFooter>
@@ -195,7 +196,7 @@ export function BuilderContact({ id }: { id: string }) {
     finally { setBusy(false); }
   };
   return <>
-    {settings.length > 0 && <ul className="flex min-w-0 flex-col gap-3">
+    <PositionedElement id={`contact.${id}`}>{settings.length > 0 && <ul className="flex min-w-0 flex-col gap-3">
       {settings.map((item, index) => {
         const Icon = contactIcons.find((c) => c.id === item.icon)?.Icon ?? MapPin;
         const label = item[lang] || item.sr || item.en;
@@ -203,7 +204,7 @@ export function BuilderContact({ id }: { id: string }) {
         const content = <span className="flex min-w-0 items-center gap-3"><span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-card text-primary"><Icon className="size-5" /></span><span className="min-w-0 break-words">{label}</span></span>;
         return <li key={index} className="min-w-0">{href ? <a href={href} className="flex min-w-0 items-center hover:underline">{content}</a> : content}</li>;
       })}
-    </ul>}
+    </ul>}</PositionedElement>
     {editMode && <Button variant="outline" size="icon-sm" className="self-start" aria-label="Podesi info ikone" title="Podesi info ikone" onClick={() => { setDraft(settings.length ? settings : [{ icon: "pin", sr: "Novi podatak", en: "New item", link: "" }]); setOpen(true); }}><Settings2 /></Button>}
     <Dialog open={open} onOpenChange={setOpen}><DialogContent className="max-h-[85vh] overflow-y-auto"><DialogHeader><DialogTitle>Info ikone</DialogTitle></DialogHeader>
       {draft.map((item, index) => <div key={index} className="space-y-2 rounded-lg border p-3">

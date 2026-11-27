@@ -1,3 +1,4 @@
+import { PositionedElement } from "@/components/element-position";
 import { useRef, useState, type ElementType, type CSSProperties } from "react";
 import { toast } from "sonner";
 import { ImageUp, Loader2, SquareRoundCorner } from "lucide-react";
@@ -56,9 +57,9 @@ export function EditableText({
   return (
     <>
       {t(k) || editMode ? (
-        <Tag className={cn(className, appearance.fontSize && "builder-text-size", editMode && "editable-outline")} style={{ "--text-size": appearance.fontSize ? `${appearance.fontSize}px` : undefined, ...(appearance.marginTop !== undefined ? { marginTop: appearance.marginTop } : {}), ...(appearance.padding !== undefined ? { padding: appearance.padding } : {}) } as CSSProperties} onClick={openEditor}>
+        <PositionedElement id={k} inline={Tag === "span"}><Tag className={cn(className, appearance.fontSize && "builder-text-size", editMode && "editable-outline")} style={{ "--text-size": appearance.fontSize ? `${appearance.fontSize}px` : undefined, ...(appearance.marginTop !== undefined ? { marginTop: appearance.marginTop } : {}), ...(appearance.padding !== undefined ? { padding: appearance.padding } : {}) } as CSSProperties} onClick={openEditor}>
           {t(k) || <span className="opacity-50">✎ upiši tekst…</span>}
-        </Tag>
+        </Tag></PositionedElement>
       ) : null}
       {editMode && (
         <Dialog open={open} onOpenChange={setOpen}>
@@ -150,7 +151,7 @@ export function EditableImage({
   };
 
   return (
-    <div className={cn("relative min-w-0 max-w-full", wrapperClassName)}>
+    <PositionedElement id={k}><div className={cn("relative min-w-0 max-w-full", wrapperClassName)}>
       {img(k) || fallback ? (
         <img src={img(k) || fallback} alt={alt} className={cn("builder-image", className)} style={{ borderRadius: radius }} loading={eager ? "eager" : "lazy"} />
       ) : (
@@ -179,7 +180,7 @@ export function EditableImage({
           {!compact && <div className={cn("absolute left-4 top-4 z-20", buttonClassName?.includes("top-24") && "top-24")}><RadiusButton k={k} /></div>}
         </>
       )}
-    </div>
+    </div></PositionedElement>
   );
 }
 

@@ -17,11 +17,13 @@ export function captureBlock(block: LibraryBlock, reader: Reader, column?: unkno
   const text = (key: string) => {
     for (const lang of ["sr", "en"] as const) entries[`t:${key}:${lang}`] = read(`t:${key}:${lang}`) ?? reader.textFor(key, lang);
     copy(`text-style:${key}`);
+    copy(`position:${key}`);
   };
   const image = (key: string) => {
     const value = read(`img:${key}`) ?? reader.img(key);
     if (value) entries[`img:${key}`] = value;
     copy(`img-radius:${key}`);
+    copy(`position:${key}`);
   };
   const gallery = (id: string) => {
     copy(`gal:${id}`);
@@ -35,11 +37,12 @@ export function captureBlock(block: LibraryBlock, reader: Reader, column?: unkno
   if (extraRaw) {
     entries[`extra:${id}`] = extraRaw;
     for (const el of JSON.parse(extraRaw) as { id: string; type: string }[]) {
+      copy(`position:element.${el.id}`);
       if (["title", "text", "collapsible"].includes(el.type)) text(`element.${el.id}`);
       if (el.type === "collapsible") text(`element.${el.id}.title`);
       if (el.type === "image") image(`element.${el.id}`);
       if (el.type === "gallery") gallery(el.id);
-      if (["button", "social", "contact"].includes(el.type)) copy(`${el.type}:${el.id}`);
+      if (["button", "social", "contact"].includes(el.type)) { copy(`${el.type}:${el.id}`); copy(`position:${el.type}.${el.id}`); }
     }
   }
   if (block.type === "section") {
@@ -47,11 +50,12 @@ export function captureBlock(block: LibraryBlock, reader: Reader, column?: unkno
     entries[`section:${id}`] = JSON.stringify(columns);
     for (const col of columns as { elements: { id: string; type: string }[] }[]) {
       for (const el of col.elements) {
+        copy(`position:element.${el.id}`);
         if (["title", "text", "collapsible"].includes(el.type)) text(`element.${el.id}`);
         if (el.type === "collapsible") text(`element.${el.id}.title`);
         if (el.type === "image") image(`element.${el.id}`);
         if (el.type === "gallery") gallery(el.id);
-        if (["button", "social", "contact"].includes(el.type)) copy(`${el.type}:${el.id}`);
+        if (["button", "social", "contact"].includes(el.type)) { copy(`${el.type}:${el.id}`); copy(`position:${el.type}.${el.id}`); }
       }
     }
   } else if (["text", "textImage", "gallery", "posts"].includes(block.type)) {
@@ -63,8 +67,8 @@ export function captureBlock(block: LibraryBlock, reader: Reader, column?: unkno
     if (["hero", "story", "milk"].includes(block.type)) image(block.type);
     if (["education", "visits", "apartments"].includes(block.type)) image(`${block.type}.img`);
     if (block.type === "chat") image("logo");
-    if (block.type === "hero") { copy("button:hero-cta"); copy("button:hero-cta2"); }
-    if (block.type === "chat") copy("button:chat-cta");
+    if (block.type === "hero") { copy("button:hero-cta"); copy("button:hero-cta2"); copy("position:button.hero-cta"); copy("position:button.hero-cta2"); }
+    if (block.type === "chat") { copy("button:chat-cta"); copy("position:button.chat-cta"); }
   }
   return entries;
 }

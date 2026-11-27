@@ -236,3 +236,45 @@
   .builder-column { margin: var(--cmt-d, 0px) var(--cmr-d, 0px) var(--cmb-d, 0px) var(--cml-d, 0px); }
   .builder-spacer { height: var(--sp-d, 40px); }
 }
+
+/* Placement stays independent at each screen size; offsets preserve document flow. */
+.positioned-element {
+  --position-align: var(--position-align-mobile);
+  --position-justify: var(--position-justify-mobile);
+  --position-x: var(--position-x-mobile);
+  --position-y: var(--position-y-mobile);
+  --position-image-left: var(--position-image-left-mobile);
+  --position-image-right: var(--position-image-right-mobile);
+  position: relative;
+  left: var(--position-x, 0px);
+  top: var(--position-y, 0px);
+  text-align: var(--position-align, revert-layer);
+  margin-left: var(--position-image-left, revert-layer);
+  margin-right: var(--position-image-right, revert-layer);
+}
+.positioned-element > :is(h1, h2, h3, h4, p, span, details) { text-align: var(--position-align, revert-layer); }
+.positioned-element > .flex { justify-content: var(--position-justify, revert-layer); }
+.positioned-element > .relative > .builder-image {
+  margin-left: var(--position-image-left, revert-layer);
+  margin-right: var(--position-image-right, revert-layer);
+}
+@media (min-width: 768px) {
+  .positioned-element {
+    --position-align: var(--position-align-tablet);
+    --position-justify: var(--position-justify-tablet);
+    --position-x: var(--position-x-tablet);
+    --position-y: var(--position-y-tablet);
+    --position-image-left: var(--position-image-left-tablet);
+    --position-image-right: var(--position-image-right-tablet);
+  }
+}
+@media (min-width: 1024px) {
+  .positioned-element {
+    --position-align: var(--position-align-desktop);
+    --position-justify: var(--position-justify-desktop);
+    --position-x: var(--position-x-desktop);
+    --position-y: var(--position-y-desktop);
+    --position-image-left: var(--position-image-left-desktop);
+    --position-image-right: var(--position-image-right-desktop);
+  }
+}
