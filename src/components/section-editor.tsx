@@ -1,6 +1,6 @@
 import { Newspaper } from "lucide-react";
 import { PostsBlock } from "@/components/posts";
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Columns3, Image, Images, Plus, Settings2, Trash2, Type, AlignLeft, AlignCenter, AlignRight, MousePointerClick, Share2, Phone, MoveVertical, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 import { useSite } from "@/lib/site-content";
@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { BuilderButton, BuilderContact, BuilderSocialLinks } from "@/components/builder-actions";
 
 type ElementKind = "title" | "text" | "image" | "gallery" | "button" | "social" | "contact" | "spacer" | "collapsible" | "posts";
@@ -17,10 +16,12 @@ type Device = "d" | "t" | "m";
 type Sides = { top: number; right: number; bottom: number; left: number };
 const zero: Sides = { top: 0, right: 0, bottom: 0, left: 0 };
 const px = (v: number | undefined) => (v === undefined ? undefined : `${v}px`);
-type SectionElement = { id: string; type: ElementKind; margin: number; padding: number; width?: 25 | 33 | 50 | 66 | 75 | 100 | undefined; marginTablet?: number | undefined; marginMobile?: number | undefined; height?: number | undefined; heightTablet?: number | undefined; heightMobile?: number | undefined };
-type Column = { id: string; width: 25 | 33 | 50 | 66 | 75 | 100; padding: number; gap: number; marginTop?: number; marginRight?: number; marginBottom?: number; marginLeft?: number; marginsTablet?: Sides | undefined; marginsMobile?: Sides | undefined; elements: SectionElement[] };
+type SectionElement = { id: string; type: ElementKind; margin: number; padding: number; width?: number | undefined; marginTablet?: number | undefined; marginMobile?: number | undefined; height?: number | undefined; heightTablet?: number | undefined; heightMobile?: number | undefined };
+type Column = { id: string; width: number; padding: number; gap: number; marginTop?: number; marginRight?: number; marginBottom?: number; marginLeft?: number; marginsTablet?: Sides | undefined; marginsMobile?: Sides | undefined; elements: SectionElement[] };
 export type SectionSettings = { background: string; customColor?: string; paddingY: number; paddingX: number; marginTop: number; marginBottom: number; gap: number; alignment?: "left" | "center" | "right"; anchor?: string };
-const defaults: SectionSettings = { background: "background", paddingY: 64, paddingX: 24, marginTop: 0, marginBottom: 0, gap: 24 };
+const defaults: SectionSettings = { background: "background", paddingY: 15, paddingX: 24, marginTop: 0, marginBottom: 0, gap: 24 };
+const clampWidth = (v: number) => Math.min(100, Math.max(5, Math.round(v)));
+const widthFactor = (w: number) => (w === 33 ? 1 / 3 : w === 66 ? 2 / 3 : clampWidth(w) / 100);
 const uid = () => crypto.randomUUID().slice(0, 8);
 const backgrounds = [
   { id: "background", label: "Osnovna", color: "bg-background" },
@@ -64,8 +65,19 @@ export function SectionSettingsButton({ id }: { id: string }) {
   </>;
 }
 const kinds: { type: ElementKind; label: string; icon: typeof Type }[] = [{ type: "title", label: "Naslov", icon: Type }, { type: "text", label: "Tekst", icon: AlignLeft }, { type: "image", label: "Slika", icon: Image }, { type: "gallery", label: "Galerija", icon: Images }, { type: "button", label: "Dugme", icon: MousePointerClick }, { type: "social", label: "Društvene mreže", icon: Share2 }, { type: "contact", label: "Info ikone", icon: Phone }, { type: "spacer", label: "Razmak", icon: MoveVertical }, { type: "collapsible", label: "Sklopivi tekst", icon: ChevronDown }, { type: "posts", label: "Objave", icon: Newspaper }];
-const widthOptions = [25, 33, 50, 66, 75, 100] as const;
-const widthLabel = (w: number) => (w === 33 ? "33%" : w === 66 ? "66%" : `${w}%`);
+const widthPresets = [25, 33, 50, 66, 75, 83, 100] as const;
+function WidthInput({ value, onChange, ariaLabel, id, compact }: { value: number; onChange: (value: number) => void; ariaLabel: string; id?: string; compact?: boolean }) {
+  const [draft, setDraft] = useState(String(value));
+  useEffect(() => { setDraft(String(value)); }, [value]);
+  const commit = () => {
+    const parsed = Number(draft);
+    if (!Number.isFinite(parsed) || draft.trim() === "") { setDraft(String(value)); return; }
+    const next = clampWidth(parsed);
+    setDraft(String(next));
+    if (next !== value) onChange(next);
+  };
+  return <span className="inline-flex items-center gap-1"><Input id={id} type="number" min={5} max={100} list="builder-width-presets" aria-label={ariaLabel} className={compact ? "h-6 w-16 bg-background px-1.5 text-xs" : "h-8 w-20 bg-background px-2 text-sm"} value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} /><span className="text-xs text-muted-foreground">%</span></span>;
+}
 export function FlexibleSection({ id, renderGallery }: { id: string; renderGallery: (id: string) => ReactNode }) {
   const { json, save, editMode } = useSite();
   const key = `section:${id}`;
@@ -80,13 +92,13 @@ export function FlexibleSection({ id, renderGallery }: { id: string; renderGalle
   const [device, setDevice] = useState<Device>("d");
   const selectedEl = selected?.element ? columns.find((c) => c.id === selected.column)?.elements.find((e) => e.id === selected.element) : undefined;
   const [busy, setBusy] = useState(false);
-  const [newWidth, setNewWidth] = useState<Column["width"]>(50);
+  const [newWidth, setNewWidth] = useState<number>(50);
   const persist = async (next: Column[], extra: Record<string, string> = {}) => { setBusy(true); try { await save({ [key]: JSON.stringify(next), ...extra }); return true; } catch { toast.error("Promjena nije sačuvana"); return false; } finally { setBusy(false); } };
   const update = (cid: string, patch: Partial<Column>) => persist(columns.map((c) => c.id === cid ? { ...c, ...patch } : c));
-  const addColumn = (width: Column["width"], after?: string) => {
+  const addColumn = (width: number, after?: string) => {
     const next = [...columns];
     const index = after ? columns.findIndex((c) => c.id === after) + 1 : columns.length;
-    next.splice(index, 0, { id: uid(), width, padding: 16, gap: 16, elements: [] });
+    next.splice(index, 0, { id: uid(), width: clampWidth(width), padding: 15, gap: 16, elements: [] });
     persist(next);
   };
   const addElement = (c: Column, type: ElementKind) => {
@@ -99,12 +111,13 @@ export function FlexibleSection({ id, renderGallery }: { id: string; renderGalle
   const reorder = <T,>(items: T[], index: number, direction: number) => { const next = [...items]; const target = index + direction; const current = next[index]; const other = next[target]; if (current === undefined || other === undefined) return items; next[index] = other; next[target] = current; return next; };
   const moveColumn = (index: number, direction: number) => persist(reorder(columns, index, direction));
   return <section className="builder-section w-full" data-section-id={id} style={sectionStyle(settings)}>
+    {editMode && <datalist id="builder-width-presets">{widthPresets.map((w) => <option key={w} value={w} />)}</datalist>}
     <fieldset disabled={busy} className="min-w-0">
     <div className={`builder-columns min-w-0 ${settings.alignment === "center" ? "justify-center" : settings.alignment === "right" ? "justify-end" : "justify-start"}`} style={{ "--block-gap": `${settings.gap}px` } as CSSProperties}>
-      {columns.map((c, index) => <div key={c.id} className={`builder-column min-w-0 ${editMode ? "border border-dashed border-edit" : ""}`} style={{ padding: c.padding, "--cmt-d": px(c.marginTop ?? 0), "--cmr-d": px(c.marginRight ?? 0), "--cmb-d": px(c.marginBottom ?? 0), "--cml-d": px(c.marginLeft ?? 0), "--cmt-t": px(c.marginsTablet?.top), "--cmr-t": px(c.marginsTablet?.right), "--cmb-t": px(c.marginsTablet?.bottom), "--cml-t": px(c.marginsTablet?.left), "--cmt-m": px(c.marginsMobile?.top), "--cmr-m": px(c.marginsMobile?.right), "--cmb-m": px(c.marginsMobile?.bottom), "--cml-m": px(c.marginsMobile?.left), "--block-width": c.width === 33 ? 1 / 3 : c.width === 66 ? 2 / 3 : c.width / 100 } as CSSProperties} data-column-width={c.width}>
-        {editMode && <div className="mb-4 flex flex-wrap items-center gap-1 border-b border-edit/30 pb-2 text-foreground"><span className="mr-auto flex items-center gap-1 text-xs"><Columns3 className="size-4" /> Blok {index + 1}</span><Select value={String(c.width)} onValueChange={(v) => update(c.id, { width: Number(v) as Column["width"] })}><SelectTrigger aria-label={`Širina bloka ${index + 1}`} className="w-24 bg-background"><SelectValue /></SelectTrigger><SelectContent>{widthOptions.map((w) => <SelectItem key={w} value={String(w)}>{widthLabel(w)}</SelectItem>)}</SelectContent></Select><Button variant="outline" size="icon-sm" title="Pomjeri blok lijevo" aria-label="Pomjeri blok lijevo" disabled={index === 0} onClick={() => moveColumn(index, -1)}><ArrowLeft /></Button><Button variant="outline" size="icon-sm" title="Pomjeri blok desno" aria-label="Pomjeri blok desno" disabled={index === columns.length - 1} onClick={() => moveColumn(index, 1)}><ArrowRight /></Button><Button variant="outline" size="icon-sm" title="Razmaci bloka" aria-label="Razmaci bloka" onClick={() => { setSelected({ column: c.id }); setPadding(c.padding); setGap(c.gap); setMargins({ d: { top: c.marginTop ?? 0, right: c.marginRight ?? 0, bottom: c.marginBottom ?? 0, left: c.marginLeft ?? 0 }, t: c.marginsTablet ?? zero, m: c.marginsMobile ?? zero }); setDevice("d"); }}><Settings2 /></Button><Button variant="outline" size="icon-sm" title="Obriši unutrašnji blok" aria-label="Obriši unutrašnji blok" onClick={() => { if (confirm("Obrisati blok sa svim sadržajem?")) persist(columns.filter((col) => col.id !== c.id)); }}><Trash2 /></Button></div>}
-        <div className="flex min-w-0 flex-wrap" style={{ gap: c.gap }}>{c.elements.map((el, i) => { const elWidth = el.width ?? 100; const elFactor = elWidth === 33 ? 1 / 3 : elWidth === 66 ? 2 / 3 : elWidth / 100; return <div key={el.id} className="builder-element min-w-0" style={{ padding: el.padding, "--mt-d": px(el.margin), "--mt-t": px(el.marginTablet), "--mt-m": px(el.marginMobile), "--el-width": elFactor, "--el-gap": `${c.gap}px` } as CSSProperties}>
-          {editMode && <div className="mb-2 flex flex-wrap items-center gap-1 text-foreground"><span className="mr-auto text-xs">{kinds.find((k) => k.type === el.type)?.label}</span><Select value={String(elWidth)} onValueChange={(v) => update(c.id, { elements: c.elements.map((item) => item.id === el.id ? { ...item, width: Number(v) as SectionElement["width"] } : item) })}><SelectTrigger aria-label="Širina objekta" className="h-6 w-20 bg-background text-xs"><SelectValue /></SelectTrigger><SelectContent>{widthOptions.map((w) => <SelectItem key={w} value={String(w)}>{widthLabel(w)}</SelectItem>)}</SelectContent></Select><Button size="icon-xs" variant="outline" title="Pomjeri objekat gore" aria-label="Pomjeri objekat gore" disabled={i === 0} onClick={() => update(c.id, { elements: reorder(c.elements, i, -1) })}><ArrowUp /></Button><Button size="icon-xs" variant="outline" title="Pomjeri objekat dolje" aria-label="Pomjeri objekat dolje" disabled={i === c.elements.length - 1} onClick={() => update(c.id, { elements: reorder(c.elements, i, 1) })}><ArrowDown /></Button><Button size="icon-xs" variant="outline" title="Razmaci objekta" aria-label="Razmaci objekta" onClick={() => { setSelected({ column: c.id, element: el.id }); setPadding(el.padding); setElMargins({ d: el.margin, t: el.marginTablet ?? 0, m: el.marginMobile ?? 0 }); setHeights({ d: el.height ?? 40, t: el.heightTablet ?? el.height ?? 40, m: el.heightMobile ?? el.height ?? 40 }); setDevice("d"); }}><Settings2 /></Button><Button size="icon-xs" variant="outline" title="Obriši objekat" aria-label="Obriši objekat" onClick={() => { if (confirm("Obrisati objekat?")) update(c.id, { elements: c.elements.filter((item) => item.id !== el.id) }); }}><Trash2 /></Button></div>}
+      {columns.map((c, index) => <div key={c.id} className={`builder-column min-w-0 ${editMode ? "border border-dashed border-edit" : ""}`} style={{ padding: c.padding, "--cmt-d": px(c.marginTop ?? 0), "--cmr-d": px(c.marginRight ?? 0), "--cmb-d": px(c.marginBottom ?? 0), "--cml-d": px(c.marginLeft ?? 0), "--cmt-t": px(c.marginsTablet?.top), "--cmr-t": px(c.marginsTablet?.right), "--cmb-t": px(c.marginsTablet?.bottom), "--cml-t": px(c.marginsTablet?.left), "--cmt-m": px(c.marginsMobile?.top), "--cmr-m": px(c.marginsMobile?.right), "--cmb-m": px(c.marginsMobile?.bottom), "--cml-m": px(c.marginsMobile?.left), "--block-width": widthFactor(c.width) } as CSSProperties} data-column-width={c.width}>
+        {editMode && <div className="mb-4 flex flex-wrap items-center gap-1 border-b border-edit/30 pb-2 text-foreground"><span className="mr-auto flex items-center gap-1 text-xs"><Columns3 className="size-4" /> Blok {index + 1}</span><WidthInput value={c.width} onChange={(width) => update(c.id, { width })} ariaLabel={`Širina bloka ${index + 1}`} /><Button variant="outline" size="icon-sm" title="Pomjeri blok lijevo" aria-label="Pomjeri blok lijevo" disabled={index === 0} onClick={() => moveColumn(index, -1)}><ArrowLeft /></Button><Button variant="outline" size="icon-sm" title="Pomjeri blok desno" aria-label="Pomjeri blok desno" disabled={index === columns.length - 1} onClick={() => moveColumn(index, 1)}><ArrowRight /></Button><Button variant="outline" size="icon-sm" title="Razmaci bloka" aria-label="Razmaci bloka" onClick={() => { setSelected({ column: c.id }); setPadding(c.padding); setGap(c.gap); setMargins({ d: { top: c.marginTop ?? 0, right: c.marginRight ?? 0, bottom: c.marginBottom ?? 0, left: c.marginLeft ?? 0 }, t: c.marginsTablet ?? zero, m: c.marginsMobile ?? zero }); setDevice("d"); }}><Settings2 /></Button><Button variant="outline" size="icon-sm" title="Obriši unutrašnji blok" aria-label="Obriši unutrašnji blok" onClick={() => { if (confirm("Obrisati blok sa svim sadržajem?")) persist(columns.filter((col) => col.id !== c.id)); }}><Trash2 /></Button></div>}
+        <div className="flex min-w-0 flex-wrap" style={{ gap: c.gap }}>{c.elements.map((el, i) => { const elWidth = el.width ?? 100; return <div key={el.id} className="builder-element min-w-0" style={{ padding: el.padding, "--mt-d": px(el.margin), "--mt-t": px(el.marginTablet), "--mt-m": px(el.marginMobile), "--el-width": widthFactor(elWidth), "--el-gap": `${c.gap}px` } as CSSProperties}>
+          {editMode && <div className="mb-2 flex flex-wrap items-center gap-1 text-foreground"><span className="mr-auto text-xs">{kinds.find((k) => k.type === el.type)?.label}</span><WidthInput value={elWidth} onChange={(width) => update(c.id, { elements: c.elements.map((item) => item.id === el.id ? { ...item, width } : item) })} ariaLabel="Širina objekta" compact /><Button size="icon-xs" variant="outline" title="Pomjeri objekat gore" aria-label="Pomjeri objekat gore" disabled={i === 0} onClick={() => update(c.id, { elements: reorder(c.elements, i, -1) })}><ArrowUp /></Button><Button size="icon-xs" variant="outline" title="Pomjeri objekat dolje" aria-label="Pomjeri objekat dolje" disabled={i === c.elements.length - 1} onClick={() => update(c.id, { elements: reorder(c.elements, i, 1) })}><ArrowDown /></Button><Button size="icon-xs" variant="outline" title="Razmaci objekta" aria-label="Razmaci objekta" onClick={() => { setSelected({ column: c.id, element: el.id }); setPadding(el.padding); setElMargins({ d: el.margin, t: el.marginTablet ?? 0, m: el.marginMobile ?? 0 }); setHeights({ d: el.height ?? 40, t: el.heightTablet ?? el.height ?? 40, m: el.heightMobile ?? el.height ?? 40 }); setDevice("d"); }}><Settings2 /></Button><Button size="icon-xs" variant="outline" title="Obriši objekat" aria-label="Obriši objekat" onClick={() => { if (confirm("Obrisati objekat?")) update(c.id, { elements: c.elements.filter((item) => item.id !== el.id) }); }}><Trash2 /></Button></div>}
           {el.type === "title" && <EditableText k={`element.${el.id}`} as="h2" className="break-words text-4xl font-semibold leading-tight" />}
           {el.type === "text" && <EditableText k={`element.${el.id}`} as="p" className="whitespace-pre-line break-words text-lg leading-relaxed" />}
           {el.type === "image" && <EditableImage k={`element.${el.id}`} alt="" />}
@@ -120,7 +133,7 @@ export function FlexibleSection({ id, renderGallery }: { id: string; renderGalle
         {editMode && <Button variant="ghost" size="sm" className="mt-3" onClick={() => addColumn(newWidth, c.id)}><Plus />Dodaj blok pored</Button>}
       </div>)}
     </div>
-    {editMode && <div className="mt-6 flex flex-wrap items-center gap-3 text-foreground"><Label htmlFor={`new-width-${id}`}>Širina novog bloka</Label><Select value={String(newWidth)} onValueChange={(v) => setNewWidth(Number(v) as Column["width"])}><SelectTrigger id={`new-width-${id}`} aria-label="Širina novog bloka" className="w-24 bg-background"><SelectValue /></SelectTrigger><SelectContent>{widthOptions.map((w) => <SelectItem key={w} value={String(w)}>{widthLabel(w)}</SelectItem>)}</SelectContent></Select><Button variant="outline" onClick={() => addColumn(newWidth)}><Plus />Dodaj unutrašnji blok</Button></div>}
+    {editMode && <div className="mt-6 flex flex-wrap items-center gap-3 text-foreground"><Label htmlFor={`new-width-${id}`}>Širina novog bloka</Label><WidthInput id={`new-width-${id}`} value={newWidth} onChange={setNewWidth} ariaLabel="Širina novog bloka" /><Button variant="outline" onClick={() => addColumn(newWidth)}><Plus />Dodaj unutrašnji blok</Button></div>}
     </fieldset>
     <Dialog open={!!selected} onOpenChange={(open) => { if (!open) setSelected(null); }}><DialogContent className="max-h-[85vh] overflow-y-auto"><DialogHeader><DialogTitle>{selected?.element ? "Razmaci objekta" : "Razmaci bloka"}</DialogTitle></DialogHeader>
       <NumberSetting label="Unutrašnji razmak" value={padding} onChange={setPadding} />
