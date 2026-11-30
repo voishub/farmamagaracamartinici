@@ -1,0 +1,1 @@
+DROP POLICY IF EXISTS "Anyone reads button documents" ON storage.objects;
