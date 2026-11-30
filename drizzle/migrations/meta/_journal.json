@@ -15,6 +15,13 @@
       "when": 1794814678943,
       "tag": "0001_restrict_knowledge_base_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796026321413,
+      "tag": "0002_add_button_document_access",
+      "breakpoints": true
     }
   ]
 }

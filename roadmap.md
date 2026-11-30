@@ -18,3 +18,5 @@
 - [x] Separate title/text/image elements in 3-column rows (33% block width).
 - [x] Allow negative margins on sections and elements; element width control (25-100%); left/right arrows to swap columns without deleting.
 - [x] Add contact info icons element (location, phone, email, hours, web, message) with per-item text and optional links.
+- [x] Attach PDF/Word/text documents to any builder button and open them on click; verified admin upload, reload persistence, signed-out visitor access and temporary-content cleanup.
+- [ ] Restore the Gemini assistant in Lovable preview; blocked until GOOGLE_GENERATIVE_AI_API_KEY is added there (the secure request was declined).

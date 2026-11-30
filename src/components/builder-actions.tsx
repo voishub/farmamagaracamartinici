@@ -1,8 +1,10 @@
 import { PositionedElement } from "@/components/element-position";
 import { useState } from "react";
-import { Clock, Facebook, Globe, Instagram, Mail, MapPin, MessageCircle, Phone, Plus, Trash2, Youtube, MousePointerClick, Settings2, type LucideIcon } from "lucide-react";
+import { Clock, Facebook, FileText, Globe, Instagram, Loader2, Mail, MapPin, MessageCircle, Phone, Plus, Trash2, Upload, Youtube, MousePointerClick, Settings2, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useSite } from "@/lib/site-content";
+import { supabase } from "@/integrations/supabase/client";
+import { DOCUMENT_ACCEPT, documentMimeType, documentValidationError } from "@/lib/documents";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -66,7 +68,7 @@ export function scrollToAnchor(hash: string): boolean {
   return true;
 }
 
-type ButtonSettings = { sr: string; en: string; action: "link" | "chat" | "scroll"; target: string; newTab: boolean; variant: "default" | "outline" | "secondary" | "hero" | "heroGhost"; hideMobile?: boolean; hideTablet?: boolean };
+type ButtonSettings = { sr: string; en: string; action: "link" | "chat" | "scroll" | "document"; target: string; newTab: boolean; variant: "default" | "outline" | "secondary" | "hero" | "heroGhost"; hideMobile?: boolean; hideTablet?: boolean; docName?: string };
 const buttonDefaults: ButtonSettings = { sr: "Novo dugme", en: "New button", action: "link", target: "", newTab: false, variant: "default" };
 
 export function BuilderButton({ id, fallback, className, size }: { id: string; fallback?: Partial<ButtonSettings>; className?: string; size?: "default" | "lg" }) {
@@ -74,16 +76,21 @@ export function BuilderButton({ id, fallback, className, size }: { id: string; f
   const key = `button:${id}`;
   const settings = { ...buttonDefaults, ...fallback, ...json<Partial<ButtonSettings>>(key, {}) };
   const [draft, setDraft] = useState(settings);
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [sections, setSections] = useState<{ id: string; label: string }[]>([]);
   const openDialog = () => {
     setSections(Array.from(document.querySelectorAll<HTMLElement>('[id^="section-"]')).map((el, i) => ({ id: el.id, label: `${i + 1}. ${el.querySelector("h1,h2,h3")?.textContent?.trim().slice(0, 50) || el.id}` })));
-    setDraft(settings); setOpen(true);
+    setDraft(settings); setPendingFile(null); setOpen(true);
   };
   const change = (patch: Partial<ButtonSettings>) => setDraft((old) => ({ ...old, ...patch }));
   const label = settings[lang] || settings.sr || settings.en;
-  const href = settings.action === "link" ? safeBuilderLink(settings.target) : undefined;
+  const documentHref = settings.action === "document" && /^[a-f0-9-]{36}$/i.test(settings.target)
+    ? `/api/public/doc/${encodeURIComponent(settings.target)}?name=${encodeURIComponent(settings.docName || "document")}`
+    : undefined;
+  const href = settings.action === "link" ? safeBuilderLink(settings.target) : documentHref;
+  const opensDocument = settings.action === "document";
   const run = () => {
     if (settings.action === "chat") setChatOpen(true);
     if (settings.action === "scroll") {
@@ -94,9 +101,21 @@ export function BuilderButton({ id, fallback, className, size }: { id: string; f
     if (!draft.sr.trim() && !draft.en.trim()) { toast.error("Upišite tekst dugmeta"); return; }
     if (draft.action === "link" && !safeBuilderLink(draft.target)) { toast.error("Unesite ispravan link (https://, /, #, mailto: ili tel:)"); return; }
     if (draft.action === "scroll" && !/^[\w-]+$/.test(draft.target.replace(/^#/, ""))) { toast.error("Unesite ankor, npr. #prica, #galerija ili #kontakt"); return; }
+    if (draft.action === "document" && !draft.target && !pendingFile) { toast.error("Izaberite dokument koji dugme otvara"); return; }
     setBusy(true);
-    try { await save({ [key]: JSON.stringify(draft) }); setOpen(false); toast.success("Dugme sačuvano"); }
-    catch { toast.error("Dugme nije sačuvano"); }
+    try {
+      let target = draft.target;
+      if (draft.action === "document" && pendingFile) {
+        const contentType = documentMimeType(pendingFile);
+        if (!contentType) throw new Error("Nepodržan dokument");
+        target = crypto.randomUUID();
+        // A new path per upload keeps imported/copied buttons independent.
+        const { error } = await supabase.storage.from("documents").upload(target, pendingFile, { contentType, upsert: false });
+        if (error) throw error;
+      }
+      await save({ [key]: JSON.stringify({ ...draft, target }) });
+      setPendingFile(null); setOpen(false); toast.success("Dugme sačuvano");
+    } catch { toast.error(pendingFile ? "Dokument nije otpremljen ili dugme nije sačuvano" : "Dugme nije sačuvano"); }
     finally { setBusy(false); }
   };
   // Visitors: hidden below 768px (phones) and/or 768–1023px (tablets). Editors still see it, dimmed.
@@ -105,21 +124,32 @@ export function BuilderButton({ id, fallback, className, size }: { id: string; f
     : `${settings.hideMobile ? "max-md:hidden" : ""} ${settings.hideTablet ? "md:max-lg:hidden" : ""}`;
   return <>
     <PositionedElement id={`button.${id}`}><div className={`flex min-w-0 flex-wrap items-center gap-2 ${visibility}`}>
-      {href ? <Button asChild variant={settings.variant} size={size} className={`h-auto min-h-9 max-w-full whitespace-normal break-words ${className ?? ""}`}><a href={href} onClick={(e) => { if (href.startsWith("#") && !settings.newTab) { e.preventDefault(); if (!scrollToAnchor(href)) toast.error(lang === "sr" ? "Sekcija nije pronađena" : "Section not found"); } }} target={settings.newTab ? "_blank" : undefined} rel={settings.newTab ? "noopener noreferrer" : undefined}>{label}</a></Button>
-        : <Button variant={settings.variant} disabled={settings.action === "link"} size={size} className={`h-auto min-h-9 max-w-full whitespace-normal break-words ${className ?? ""}`} onClick={run}>{label}</Button>}
+      {href ? <Button asChild variant={settings.variant} size={size} className={`h-auto min-h-9 max-w-full whitespace-normal break-words ${className ?? ""}`}><a href={href} onClick={(e) => { if (href.startsWith("#") && !settings.newTab) { e.preventDefault(); if (!scrollToAnchor(href)) toast.error(lang === "sr" ? "Sekcija nije pronađena" : "Section not found"); } }} target={settings.newTab || opensDocument ? "_blank" : undefined} rel={settings.newTab || opensDocument ? "noopener noreferrer" : undefined}>{label}</a></Button>
+        : <Button variant={settings.variant} disabled={settings.action === "link" || settings.action === "document"} size={size} className={`h-auto min-h-9 max-w-full whitespace-normal break-words ${className ?? ""}`} onClick={run}>{label}</Button>}
       {editMode && <Button variant="outline" size="icon-sm" aria-label="Podesi dugme" title="Podesi dugme" onClick={openDialog}><Settings2 /></Button>}
     </div></PositionedElement>
     <Dialog open={open} onOpenChange={setOpen}><DialogContent className="max-h-[85vh] overflow-y-auto"><DialogHeader><DialogTitle>Podešavanje dugmeta</DialogTitle></DialogHeader>
       <Label className="flex flex-col gap-2">Tekst dugmeta (ME)<Input value={draft.sr} onChange={(e) => change({ sr: e.target.value })} /></Label>
       <Label className="flex flex-col gap-2">Tekst dugmeta (EN)<Input value={draft.en} onChange={(e) => change({ en: e.target.value })} /></Label>
-      <Label>Na klik</Label><Select value={draft.action} onValueChange={(action: ButtonSettings["action"]) => change({ action })}><SelectTrigger aria-label="Na klik"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="link">Otvori link</SelectItem><SelectItem value="chat">Otvori chatbot</SelectItem><SelectItem value="scroll">Idi do sekcije</SelectItem></SelectContent></Select>
+      <Label>Na klik</Label><Select value={draft.action} onValueChange={(action: ButtonSettings["action"]) => change({ action })}><SelectTrigger aria-label="Na klik"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="link">Otvori link</SelectItem><SelectItem value="document">Otvori dokument</SelectItem><SelectItem value="chat">Otvori chatbot</SelectItem><SelectItem value="scroll">Idi do sekcije</SelectItem></SelectContent></Select>
+      {draft.action === "document" && <div className="space-y-2 rounded-lg border p-3">
+        <Label htmlFor={`document-${id}`} className="flex items-center gap-2"><FileText className="size-4" />PDF, DOC, DOCX ili TXT (najviše 10 MB)</Label>
+        <Input id={`document-${id}`} aria-label="Izaberite dokument" type="file" accept={DOCUMENT_ACCEPT} disabled={busy} onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const error = documentValidationError(file);
+          if (error) { toast.error(error); e.target.value = ""; return; }
+          setPendingFile(file); change({ docName: file.name });
+        }} />
+        <p className="flex items-center gap-2 text-sm text-muted-foreground"><Upload className="size-4" />{pendingFile?.name || draft.docName || "Dokument još nije izabran"}</p>
+      </div>}
       {draft.action === "scroll" && sections.length > 0 && <Label className="flex flex-col gap-2">Sekcija na stranici<Select value={sections.some((s) => s.id === draft.target.replace(/^#/, "")) ? draft.target.replace(/^#/, "") : ""} onValueChange={(target) => change({ target })}><SelectTrigger aria-label="Sekcija na stranici"><SelectValue placeholder="Izaberite sekciju" /></SelectTrigger><SelectContent>{sections.map((s) => <SelectItem key={s.id} value={s.id}>{s.label}</SelectItem>)}</SelectContent></Select></Label>}
-      {draft.action !== "chat" && <Label className="flex flex-col gap-2">{draft.action === "link" ? "Link ili ankor (npr. #prica, #galerija, #kontakt)" : "Ili upišite ankor (npr. #prica, #galerija, #kontakt)"}<Input value={draft.target} placeholder={draft.action === "link" ? "https://… ili #kontakt" : "#kontakt"} onChange={(e) => change({ target: e.target.value })} /></Label>}
-      {draft.action === "link" && <Label className="flex items-center justify-between gap-3">Otvori u novoj kartici<Switch checked={draft.newTab} onCheckedChange={(newTab) => change({ newTab })} /></Label>}
+      {(draft.action === "link" || draft.action === "scroll") && <Label className="flex flex-col gap-2">{draft.action === "link" ? "Link ili ankor (npr. #prica, #galerija, #kontakt)" : "Ili upišite ankor (npr. #prica, #galerija, #kontakt)"}<Input value={draft.target} placeholder={draft.action === "link" ? "https://… ili #kontakt" : "#kontakt"} onChange={(e) => change({ target: e.target.value })} /></Label>}
+      {(draft.action === "link" || draft.action === "document") && <Label className="flex items-center justify-between gap-3">Otvori u novoj kartici<Switch checked={opensDocument || draft.newTab} disabled={opensDocument} onCheckedChange={(newTab) => change({ newTab })} /></Label>}
       <Label>Izgled dugmeta</Label><Select value={draft.variant} onValueChange={(variant: ButtonSettings["variant"]) => change({ variant })}><SelectTrigger aria-label="Izgled dugmeta"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="default">Puno</SelectItem><SelectItem value="outline">Sa okvirom</SelectItem><SelectItem value="secondary">Blago</SelectItem><SelectItem value="hero">Glavno (naglašeno)</SelectItem><SelectItem value="heroGhost">Prozirno</SelectItem></SelectContent></Select>
       <Label className="flex items-center justify-between gap-3">Sakrij na mobilnim telefonima<Switch checked={!!draft.hideMobile} onCheckedChange={(hideMobile) => change({ hideMobile })} /></Label>
       <Label className="flex items-center justify-between gap-3">Sakrij na tabletima<Switch checked={!!draft.hideTablet} onCheckedChange={(hideTablet) => change({ hideTablet })} /></Label>
-      <DialogFooter><Button variant="outline" onClick={() => setOpen(false)}>Otkaži</Button><Button disabled={busy} onClick={persist}><MousePointerClick />Sačuvaj</Button></DialogFooter>
+      <DialogFooter><Button variant="outline" onClick={() => setOpen(false)}>Otkaži</Button><Button disabled={busy} onClick={persist}>{busy ? <Loader2 className="animate-spin" /> : <MousePointerClick />}Sačuvaj</Button></DialogFooter>
     </DialogContent></Dialog>
   </>;
 }

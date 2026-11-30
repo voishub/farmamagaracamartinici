@@ -54,7 +54,7 @@ export async function handleChat(request: Request) {
   const apiKey = process.env["GOOGLE_GENERATIVE_AI_API_KEY"] || process.env["GEMINI_API_KEY"];
   if (!apiKey)
     return noticeResponse(
-      "Asistent još nije povezan: dodajte GOOGLE_GENERATIVE_AI_API_KEY u podešavanja hostinga (Vercel → Settings → Environment Variables), pa uradite Redeploy. / Assistant is not connected yet: add GOOGLE_GENERATIVE_AI_API_KEY to the hosting environment variables, then redeploy.",
+      "Asistent još nije povezan: dodajte GOOGLE_GENERATIVE_AI_API_KEY u Lovable Secrets (ili Vercel → Settings → Environment Variables), pa objavite sajt odnosno uradite Redeploy. / Assistant is not connected yet: add GOOGLE_GENERATIVE_AI_API_KEY to Lovable Secrets (or Vercel environment variables), then publish or redeploy.",
     );
 
   let body: { messages?: UIMessage[]; lang?: string };

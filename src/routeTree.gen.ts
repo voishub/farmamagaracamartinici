@@ -15,6 +15,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as NovostiSlugRouteImport } from './routes/novosti.$slug'
 import { Route as PSlugRouteImport } from './routes/p.$slug'
+import { Route as ApiPublicDocKeyRouteImport } from './routes/api/public/doc.$key'
 import { Route as ApiPublicImgKeyRouteImport } from './routes/api/public/img.$key'
 
 const IndexRoute = IndexRouteImport.update({
@@ -47,6 +48,11 @@ const PSlugRoute = PSlugRouteImport.update({
   path: '/p/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicDocKeyRoute = ApiPublicDocKeyRouteImport.update({
+  id: '/api/public/doc/$key',
+  path: '/api/public/doc/$key',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicImgKeyRoute = ApiPublicImgKeyRouteImport.update({
   id: '/api/public/img/$key',
   path: '/api/public/img/$key',
@@ -60,6 +66,7 @@ export interface FileRoutesByFullPath {
   '/api/chat': typeof ApiChatRoute
   '/novosti/$slug': typeof NovostiSlugRoute
   '/p/$slug': typeof PSlugRoute
+  '/api/public/doc/$key': typeof ApiPublicDocKeyRoute
   '/api/public/img/$key': typeof ApiPublicImgKeyRoute
 }
 export interface FileRoutesByTo {
@@ -69,6 +76,7 @@ export interface FileRoutesByTo {
   '/api/chat': typeof ApiChatRoute
   '/novosti/$slug': typeof NovostiSlugRoute
   '/p/$slug': typeof PSlugRoute
+  '/api/public/doc/$key': typeof ApiPublicDocKeyRoute
   '/api/public/img/$key': typeof ApiPublicImgKeyRoute
 }
 export interface FileRoutesById {
@@ -79,6 +87,7 @@ export interface FileRoutesById {
   '/api/chat': typeof ApiChatRoute
   '/novosti/$slug': typeof NovostiSlugRoute
   '/p/$slug': typeof PSlugRoute
+  '/api/public/doc/$key': typeof ApiPublicDocKeyRoute
   '/api/public/img/$key': typeof ApiPublicImgKeyRoute
 }
 export interface FileRouteTypes {
@@ -90,6 +99,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/novosti/$slug'
     | '/p/$slug'
+    | '/api/public/doc/$key'
     | '/api/public/img/$key'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -99,6 +109,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/novosti/$slug'
     | '/p/$slug'
+    | '/api/public/doc/$key'
     | '/api/public/img/$key'
   id:
     | '__root__'
@@ -108,6 +119,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/novosti/$slug'
     | '/p/$slug'
+    | '/api/public/doc/$key'
     | '/api/public/img/$key'
   fileRoutesById: FileRoutesById
 }
@@ -118,6 +130,7 @@ export interface RootRouteChildren {
   ApiChatRoute: typeof ApiChatRoute
   NovostiSlugRoute: typeof NovostiSlugRoute
   PSlugRoute: typeof PSlugRoute
+  ApiPublicDocKeyRoute: typeof ApiPublicDocKeyRoute
   ApiPublicImgKeyRoute: typeof ApiPublicImgKeyRoute
 }
 
@@ -165,6 +178,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/doc/$key': {
+      id: '/api/public/doc/$key'
+      path: '/api/public/doc/$key'
+      fullPath: '/api/public/doc/$key'
+      preLoaderRoute: typeof ApiPublicDocKeyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/img/$key': {
       id: '/api/public/img/$key'
       path: '/api/public/img/$key'
@@ -182,6 +202,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiChatRoute: ApiChatRoute,
   NovostiSlugRoute: NovostiSlugRoute,
   PSlugRoute: PSlugRoute,
+  ApiPublicDocKeyRoute: ApiPublicDocKeyRoute,
   ApiPublicImgKeyRoute: ApiPublicImgKeyRoute,
 }
 export const routeTree = rootRouteImport
