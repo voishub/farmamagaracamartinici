@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 
 export function EditableText({
   k,
@@ -27,7 +28,11 @@ export function EditableText({
   const [fontSize, setFontSize] = useState(0);
   const [marginTop, setMarginTop] = useState(0);
   const [padding, setPadding] = useState(0);
-  const appearance = json<{ fontSize?: number; marginTop?: number; padding?: number }>(`text-style:${k}`, {});
+  const [lineVisible, setLineVisible] = useState(true);
+  const [lineWidth, setLineWidth] = useState(25);
+  const [lineTouched, setLineTouched] = useState(false);
+  const isHeading = Tag === "h1" || Tag === "h2";
+  const appearance = json<{ fontSize?: number; marginTop?: number; padding?: number; line?: boolean; lineWidth?: number }>(`text-style:${k}`, {});
 
   const openEditor = (e: React.MouseEvent) => {
     if (!editMode) return;
@@ -38,13 +43,20 @@ export function EditableText({
     setFontSize(appearance.fontSize ?? 0);
     setMarginTop(appearance.marginTop ?? 0);
     setPadding(appearance.padding ?? 0);
+    if (isHeading) {
+      const pseudo = appearance.line === undefined ? getComputedStyle(e.currentTarget, "::after") : undefined;
+      setLineVisible(appearance.line ?? (pseudo?.content !== "none" && pseudo?.display !== "none"));
+      setLineWidth(Math.min(100, Math.max(5, appearance.lineWidth ?? 25)));
+      setLineTouched(false);
+    }
     setOpen(true);
   };
 
   const onSave = async () => {
     setSaving(true);
     try {
-      await save({ [`t:${k}:sr`]: sr, [`t:${k}:en`]: en, [`text-style:${k}`]: JSON.stringify({ fontSize, marginTop, padding }) });
+      const style = { ...appearance, fontSize, marginTop, padding, ...(isHeading && lineTouched ? { line: lineVisible, lineWidth } : {}) };
+      await save({ [`t:${k}:sr`]: sr, [`t:${k}:en`]: en, [`text-style:${k}`]: JSON.stringify(style) });
       toast.success("Sačuvano");
       setOpen(false);
     } catch (err) {
@@ -57,7 +69,7 @@ export function EditableText({
   return (
     <>
       {t(k) || editMode ? (
-        <PositionedElement id={k} inline={Tag === "span"}><Tag className={cn(className, appearance.fontSize && "builder-text-size", editMode && "editable-outline")} style={{ "--text-size": appearance.fontSize ? `${appearance.fontSize}px` : undefined, ...(appearance.marginTop !== undefined ? { marginTop: appearance.marginTop } : {}), ...(appearance.padding !== undefined ? { padding: appearance.padding } : {}) } as CSSProperties} onClick={openEditor}>
+        <PositionedElement id={k} inline={Tag === "span"}><Tag className={cn(className, appearance.fontSize && "builder-text-size", isHeading && appearance.line === true && "builder-title-line-visible", isHeading && appearance.line === false && "builder-title-line-hidden", editMode && "editable-outline")} style={{ "--text-size": appearance.fontSize ? `${appearance.fontSize}px` : undefined, ...(isHeading && appearance.lineWidth !== undefined ? { "--title-line-width": `${Math.min(100, Math.max(5, appearance.lineWidth))}%` } : {}), ...(appearance.marginTop !== undefined ? { marginTop: appearance.marginTop } : {}), ...(appearance.padding !== undefined ? { padding: appearance.padding } : {}) } as CSSProperties} onClick={openEditor}>
           {numberedHeading(Tag, t(k)) || t(k) || <span className="opacity-50">✎ upiši tekst…</span>}
         </Tag></PositionedElement>
       ) : null}
@@ -81,6 +93,10 @@ export function EditableText({
                 <Label className="flex flex-col gap-2">Margina iznad (px)<Input type="number" min={0} max={240} value={marginTop} onChange={(e) => setMarginTop(Math.min(240, Math.max(0, Number(e.target.value))))} /></Label>
                 <Label className="flex flex-col gap-2">Unutrašnji razmak (px)<Input type="number" min={0} max={120} value={padding} onChange={(e) => setPadding(Math.min(120, Math.max(0, Number(e.target.value))))} /></Label>
               </div>
+              {isHeading && <div className="space-y-3 rounded-md border border-border p-4">
+                <div className="flex items-center justify-between gap-4"><Label htmlFor={`title-line-${k}`}>Linija ispod naslova</Label><Switch id={`title-line-${k}`} checked={lineVisible} onCheckedChange={(checked) => { setLineVisible(checked); setLineTouched(true); }} /></div>
+                {lineVisible && <Label className="flex flex-col gap-2">Širina linije (% širine naslova)<Input aria-label="Širina linije ispod naslova" type="number" min={5} max={100} value={lineWidth} onChange={(e) => { setLineWidth(Math.min(100, Math.max(5, Number(e.target.value) || 5))); setLineTouched(true); }} /></Label>}
+              </div>}
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setOpen(false)}>

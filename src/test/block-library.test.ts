@@ -7,7 +7,7 @@ describe("saved block library", () => {
     "section-style:original": JSON.stringify({ paddingY: 32, anchor: "prica" }),
     "t:element.title:sr": "Moja priča",
     "t:element.title:en": "My story",
-    "text-style:element.title": JSON.stringify({ fontSize: 38 }),
+    "text-style:element.title": JSON.stringify({ fontSize: 38, line: true, lineWidth: 100 }),
     "gal:gallery": '["photo"]',
     "img:gal.gallery.photo": "data:image/png;base64,original",
     "img-radius:gal.gallery.photo": "12",
@@ -21,7 +21,7 @@ describe("saved block library", () => {
     expect(entries["t:element.title:en"]).toBe("My story");
     expect(entries["section:original"]).toBe(content["section:original"]);
     expect(entries["img:gal.gallery.photo"]).toBe("data:image/png;base64,original");
-    expect(entries["text-style:element.title"]).toBe('{"fontSize":38}');
+    expect(entries["text-style:element.title"]).toBe('{"fontSize":38,"line":true,"lineWidth":100}');
     expect(entries["button:button"]).toBe('{"target":"#kontakt","hideMobile":true}');
   });
   it("imports independent copies without modifying the original or saved snapshot", () => {
