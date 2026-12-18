@@ -55,10 +55,17 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
   --shadow-warm: var(--shadow-warm-value);
+  --color-farm-coffee: var(--farm-coffee);
+  --color-farm-linen: var(--farm-linen);
+  --color-farm-sage: var(--farm-sage);
 }
 
 :root {
   --radius: 0.75rem;
+  --farm-coffee: oklch(0.32 0.035 55);
+  --farm-linen: oklch(0.95 0.025 85);
+  --farm-sage: oklch(0.91 0.032 130);
+  --farm-story-shadow: 0 -12px 32px -24px color-mix(in oklab, var(--farm-coffee) 35%, transparent);
   --background: oklch(0.975 0.014 85);
   --foreground: oklch(0.27 0.03 50);
   --card: oklch(0.99 0.008 85);
@@ -151,6 +158,37 @@
   height: auto;
   max-width: 100%;
   object-fit: contain;
+}
+
+/* This page uses ordinary editable sections; its editorial finish stays local. */
+.complete-new-page .builder-section {
+  box-shadow: var(--farm-story-shadow);
+  border-top: 1px solid color-mix(in oklab, currentColor 12%, transparent);
+}
+.complete-new-page .builder-columns {
+  max-width: 1160px;
+  margin-inline: auto;
+  align-items: center;
+}
+.complete-new-page .builder-section h2 {
+  line-height: 1.2;
+  font-weight: 500;
+  text-wrap: pretty;
+}
+.complete-new-page .builder-section p {
+  line-height: 1.85;
+  white-space: pre-wrap;
+}
+.complete-new-page .builder-image {
+  margin-inline: auto;
+}
+@media (max-width: 767px) {
+  .complete-new-page .builder-section {
+    padding-block: min(var(--section-padding-y), 32px);
+  }
+  .complete-new-page .builder-text-size {
+    font-size: min(var(--text-size), 32px);
+  }
 }
 /* Image that always spans the full width of its block, keeping the uploaded proportions. */
 .builder-image-full {

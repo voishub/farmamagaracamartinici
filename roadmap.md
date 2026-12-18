@@ -1,4 +1,5 @@
 # Tasks
+- [x] Create “potpuno nova” with the complete uploaded text in 35 editable full-width sections and a photo per paragraph; verified exact text, loaded images, desktop/mobile layout, admin editing controls and reload persistence.
 - [x] Add shared element/button placement controls with left/center/right alignment and pixel offsets per screen; verified signed-in saving, reload, desktop/tablet/mobile isolation and restored temporary settings.
 - [x] Save current blocks in a shared library and import independent copies on other pages; verified admin saving, importing on a new page, reload persistence and editing without changing the original; removed test content.
 - [x] Repair menu anchor targets and add editable section links; verified admin creation, saving/reload, section navigation and mobile display; removed temporary test link.

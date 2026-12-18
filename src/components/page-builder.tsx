@@ -163,7 +163,7 @@ export function SitePage({ slug }: { slug: string }) {
   const heroFirst = blocks[0]?.type === "hero";
 
   return (
-    <div className="min-h-screen">
+    <div className={cn("min-h-screen", slug === "potpuno-nova" && "complete-new-page")}>
       <SiteHeader overlay={heroFirst} slug={slug} blocks={blocks} />
       {blocks.map((b, i) => (
         <div
