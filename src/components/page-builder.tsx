@@ -70,6 +70,25 @@ export function SitePage({ slug }: { slug: string }) {
   const blocks = json<Block[]>(layoutKey(slug), slug === "home" ? HOME_DEFAULT : slug.startsWith("post-") ? [{ id: `postintro-${slug.slice(5)}`, type: "postIntro" }] : []);
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const [dragOver, setDragOver] = useState<number | null>(null);
+  const editorialRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (slug !== "potpuno-nova" || editMode || !editorialRef.current || !globalThis.IntersectionObserver || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const sections = editorialRef.current.querySelectorAll<HTMLElement>("[data-editorial-variant]");
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          (entry.target as HTMLElement).dataset["reveal"] = "visible";
+          observer.unobserve(entry.target);
+        }
+      }
+    }, { threshold: 0.06 });
+    for (const section of sections) {
+      if (section.getBoundingClientRect().top > window.innerHeight) section.dataset["reveal"] = "pending";
+      observer.observe(section);
+    }
+    return () => { observer.disconnect(); sections.forEach((section) => { delete section.dataset["reveal"]; }); };
+  }, [slug, editMode, blocks.length]);
 
   const sectionTargets = blocks
     .filter((b) => b.type === "section")
@@ -163,7 +182,7 @@ export function SitePage({ slug }: { slug: string }) {
   const heroFirst = blocks[0]?.type === "hero";
 
   return (
-    <div className={cn("min-h-screen", slug === "potpuno-nova" && "complete-new-page")}>
+    <div ref={editorialRef} className={cn("min-h-screen", slug === "potpuno-nova" && "complete-new-page")} data-editorial-editing={editMode || undefined}>
       <SiteHeader overlay={heroFirst} slug={slug} blocks={blocks} />
       {blocks.map((b, i) => (
         <div
@@ -171,6 +190,8 @@ export function SitePage({ slug }: { slug: string }) {
           id={sectionAnchor(b.id)}
           data-menu-section
           data-block-type={b.type}
+          data-editorial-variant={slug === "potpuno-nova" ? i % 4 : undefined}
+          data-editorial-intro={slug === "potpuno-nova" && i === 0 || undefined}
           data-anchor={json<SectionSettings | null>(b.scope ? scopedKey(b.scope, `section-style:${b.sourceId ?? b.id}`) : `section-style:${b.id}`, null)?.anchor || undefined}
           className={cn("relative", json<SectionSettings | null>(b.scope ? scopedKey(b.scope, `section-style:${b.sourceId ?? b.id}`) : `section-style:${b.id}`, null) && b.type !== "section" && "builder-configured", editMode && "group/block", dragOver === i && dragFrom !== i && "ring-4 ring-edit ring-inset")}
           style={(() => { const settings = json<SectionSettings | null>(b.scope ? scopedKey(b.scope, `section-style:${b.sourceId ?? b.id}`) : `section-style:${b.id}`, null); return settings && b.type !== "section" ? sectionStyle(settings) : undefined; })()}
