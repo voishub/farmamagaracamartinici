@@ -1,4 +1,5 @@
 # Tasks
+- [x] Restyle “potpuno nova” to the supplied reference with a single light canvas, green heading rules, botanical accents and consistent chapter-side layouts; verified unchanged text, 35 photos, mobile/desktop, reduced motion and no overflow.
 - [x] Refine “potpuno nova” into a restrained editorial design with varied image frames, heading details and scroll fades; verified all text unchanged, 35 photos, desktop/mobile, reduced motion and admin controls.
 - [x] Create “potpuno nova” with the complete uploaded text in 35 editable full-width sections and a photo per paragraph; verified exact text, loaded images, desktop/mobile layout, admin editing controls and reload persistence.
 - [x] Add shared element/button placement controls with left/center/right alignment and pixel offsets per screen; verified signed-in saving, reload, desktop/tablet/mobile isolation and restored temporary settings.

@@ -180,6 +180,12 @@ export function SitePage({ slug }: { slug: string }) {
   };
 
   const heroFirst = blocks[0]?.type === "hero";
+  let editorialChapter = -1;
+  const editorialChapters = slug === "potpuno-nova" ? blocks.map((block) => {
+    const columns = json<Column[]>(block.scope ? scopedKey(block.scope, `section:${block.sourceId ?? block.id}`) : `section:${block.id}`, []);
+    if (columns.some((column) => column.elements.some((element) => element.type === "title"))) editorialChapter++;
+    return editorialChapter;
+  }) : [];
 
   return (
     <div ref={editorialRef} className={cn("min-h-screen", slug === "potpuno-nova" && "complete-new-page")} data-editorial-editing={editMode || undefined}>
@@ -191,6 +197,7 @@ export function SitePage({ slug }: { slug: string }) {
           data-menu-section
           data-block-type={b.type}
           data-editorial-variant={slug === "potpuno-nova" ? i % 4 : undefined}
+          data-editorial-chapter={slug === "potpuno-nova" ? editorialChapters[i] : undefined}
           data-editorial-intro={slug === "potpuno-nova" && i === 0 || undefined}
           data-anchor={json<SectionSettings | null>(b.scope ? scopedKey(b.scope, `section-style:${b.sourceId ?? b.id}`) : `section-style:${b.id}`, null)?.anchor || undefined}
           className={cn("relative", json<SectionSettings | null>(b.scope ? scopedKey(b.scope, `section-style:${b.sourceId ?? b.id}`) : `section-style:${b.id}`, null) && b.type !== "section" && "builder-configured", editMode && "group/block", dragOver === i && dragFrom !== i && "ring-4 ring-edit ring-inset")}
@@ -207,6 +214,10 @@ export function SitePage({ slug }: { slug: string }) {
             setDragOver(null);
           }}
         >
+          {slug === "potpuno-nova" && <svg className="farm-botanical" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+            <path d="M115 111C81 85 56 64 17 15" stroke="currentColor" strokeWidth="1.4" />
+            <path d="M90 92C62 95 42 81 35 67C57 66 77 70 90 92ZM73 73C73 47 82 34 91 29C101 47 94 63 73 73ZM57 55C34 58 16 46 7 32C29 29 46 38 57 55ZM40 36C37 16 41 5 48 1C61 15 55 28 40 36ZM104 102C107 80 116 70 120 68C123 86 119 95 104 102Z" fill="currentColor" />
+          </svg>}
           {editMode && (
             <div className={cn("absolute left-4 z-40 flex items-center gap-1 rounded-full bg-edit p-1 text-edit-foreground shadow-lg", heroFirst && i === 0 ? "top-24" : "top-4")}>
               <span
