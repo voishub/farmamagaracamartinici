@@ -278,6 +278,7 @@
 }
 .farm-story-page .builder-section { position: relative; color: var(--story-text); }
 .farm-story-page .builder-columns { max-width: 1160px; margin-inline: auto; align-items: center; }
+.farm-story-page :is([data-story-kind="lead"], [data-story-kind="row"]) .builder-columns { align-items: flex-start; }
 .farm-story-page .builder-section h2 {
   font-size: min(var(--text-size, 38px), 5.4vw + 12px);
   font-weight: 700;
