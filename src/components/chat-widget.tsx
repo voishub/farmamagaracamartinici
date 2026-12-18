@@ -4,6 +4,7 @@ import { DefaultChatTransport } from "ai";
 import { MessageCircle, X } from "lucide-react";
 import { toast } from "sonner";
 import { useSite } from "@/lib/site-content";
+import { sanitizeChatText } from "@/lib/chat-text";
 import logo from "@/assets/donkey-logo.png";
 import {
   Conversation,
@@ -129,7 +130,7 @@ export function ChatWidget() {
                       {m.parts.map((p, i) =>
                         p.type === "text" ? (
                           m.role === "assistant" ? (
-                            <MessageResponse key={i}>{p.text}</MessageResponse>
+                            <MessageResponse key={i}>{sanitizeChatText(p.text)}</MessageResponse>
                           ) : (
                             <span key={i} className="whitespace-pre-wrap">{p.text}</span>
                           )
