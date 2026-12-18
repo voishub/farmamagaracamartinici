@@ -11,8 +11,9 @@ import type { Database } from "@/integrations/supabase/types";
 
 const MODEL = process.env["GEMINI_MODEL"] || "gemini-3.8-flash";
 // Tried in order when a model errors or sends no text within FIRST_TEXT_MS.
-const FALLBACK_MODELS = ["gemini-flash-latest", "gemini-flash-lite-latest", "gemini-2.5-flash"];
-const FIRST_TEXT_MS = 20_000;
+// Lite models first: they answer in seconds when the main model is overloaded or out of quota.
+const FALLBACK_MODELS = ["gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3.5-flash"];
+const FIRST_TEXT_MS = 12_000;
 const TOTAL_MS = 55_000;
 const MAX_KNOWLEDGE = 300_000;
 
@@ -48,6 +49,11 @@ async function loadKnowledge() {
   const { data, error } = await sb.rpc("get_chat_knowledge");
   if (error) console.error("knowledge load failed", error);
   return ((data as string | null) ?? "").slice(0, MAX_KNOWLEDGE);
+}
+
+// "minimal" is accepted only by the lite models; the full flash models reject it with a 400.
+export function thinkingFor(modelId: string): "minimal" | "low" | null {
+  return /lite/.test(modelId) ? "minimal" : "low";
 }
 
 export async function handleChat(request: Request) {
@@ -105,10 +111,13 @@ ${knowledge || "(No document uploaded yet.)"}
       execute: async ({ writer }) => {
         const tried: string[] = [];
         let lastErr = "";
-        for (const modelId of models) {
+        // Each model is tried with a thinking level it accepts; a rejected level is retried without one.
+        const attempts = models.map((modelId) => ({ modelId, thinking: thinkingFor(modelId) }));
+        for (let i = 0; i < attempts.length; i++) {
+          const { modelId, thinking } = attempts[i]!;
           const left = TOTAL_MS - (Date.now() - started);
           if (left < 5_000) break;
-          tried.push(modelId);
+          if (!tried.includes(modelId)) tried.push(modelId);
           const ctrl = new AbortController();
           const total = setTimeout(() => ctrl.abort(), left);
           const first = setTimeout(() => ctrl.abort(), Math.min(FIRST_TEXT_MS, left));
@@ -125,11 +134,7 @@ ${knowledge || "(No document uploaded yet.)"}
               messages: convMessages,
               abortSignal: ctrl.signal,
               maxRetries: 0,
-              providerOptions: {
-                google: /gemini-2\.5/.test(modelId)
-                  ? { thinkingConfig: { thinkingBudget: 0 } }
-                  : { thinkingConfig: { thinkingLevel: "minimal" } },
-              },
+              ...(thinking ? { providerOptions: { google: { thinkingConfig: { thinkingLevel: thinking } } } } : {}),
             });
             for await (const chunk of result.toUIMessageStream({ sendStart: false, onError: (e) => (err = fmt(e)) })) {
               if (chunk.type === "error" || chunk.type === "abort") continue;
@@ -159,6 +164,7 @@ ${knowledge || "(No document uploaded yet.)"}
           }
           if (request.signal?.aborted) return;
           lastErr = err || `${modelId}: bez odgovora / no reply`;
+          if (thinking && /thinking/i.test(err)) attempts.splice(i + 1, 0, { modelId, thinking: null });
           if (/ključ nije validan/.test(err)) break;
         }
         const reason =

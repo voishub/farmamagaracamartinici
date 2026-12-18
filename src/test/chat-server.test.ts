@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { handleChat } from "@/lib/ai/chat.server";
+import { handleChat, thinkingFor } from "@/lib/ai/chat.server";
 
 const KEYS = ["GOOGLE_GENERATIVE_AI_API_KEY", "GEMINI_API_KEY"] as const;
 const saved: Record<string, string | undefined> = {};
@@ -38,5 +38,11 @@ describe("chat assistant", () => {
 
     const res = await handleChat(fakeRequest({ messages: [] }));
     expect(res.status).toBe(400);
+  });
+
+  it("never sends the minimal thinking level to the full flash models, which reject it", () => {
+    expect(thinkingFor("gemini-3.8-flash")).toBe("low");
+    expect(thinkingFor("gemini-flash-latest")).toBe("low");
+    expect(thinkingFor("gemini-flash-lite-latest")).toBe("minimal");
   });
 });
