@@ -1,4 +1,5 @@
 # Tasks
+- [x] Build “nova 2” after the supplied reference: photo header with overlaid title, numbered green headings, rounded photos and photo cards, 35 unique photos (one per paragraph), scroll fades; verified unchanged text, 35 distinct loaded photos, desktop/mobile, no overflow, menu link. Editing view not checked (no admin sign-in available).
 - [x] Restyle “potpuno nova” to the supplied reference with a single light canvas, green heading rules, botanical accents and consistent chapter-side layouts; verified unchanged text, 35 photos, mobile/desktop, reduced motion and no overflow.
 - [x] Refine “potpuno nova” into a restrained editorial design with varied image frames, heading details and scroll fades; verified all text unchanged, 35 photos, desktop/mobile, reduced motion and admin controls.
 - [x] Create “potpuno nova” with the complete uploaded text in 35 editable full-width sections and a photo per paragraph; verified exact text, loaded images, desktop/mobile layout, admin editing controls and reload persistence.

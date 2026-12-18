@@ -68,6 +68,8 @@
   --farm-moss: oklch(0.47 0.055 135);
   --farm-paper: oklch(0.985 0.009 85);
   --farm-rule: oklch(0.83 0.025 75);
+  --story-white: oklch(1 0 0);
+  --story-mist: oklch(0.972 0.008 100);
   --farm-story-shadow: 0 -12px 32px -24px color-mix(in oklab, var(--farm-coffee) 35%, transparent);
   --background: oklch(0.975 0.014 85);
   --foreground: oklch(0.27 0.03 50);
@@ -262,6 +264,171 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .complete-new-page [data-editorial-variant] { transition: none; opacity: 1; translate: none; }
+}
+/* “nova 2”: reference-led farm story — white canvas, green serif headings, rounded photos and photo cards. */
+.farm-story-page {
+  --story-ink: oklch(0.27 0.06 145);
+  --story-text: oklch(0.25 0.012 120);
+  --story-leaf: oklch(0.62 0.17 128);
+  --story-sage: oklch(0.958 0.022 120);
+  --story-line: oklch(0.905 0.028 120);
+  --story-night: oklch(0.2 0.045 150);
+  background: var(--story-white);
+  color: var(--story-text);
+}
+.farm-story-page .builder-section { position: relative; color: var(--story-text); }
+.farm-story-page .builder-columns { max-width: 1160px; margin-inline: auto; align-items: center; }
+.farm-story-page .builder-section h2 {
+  font-size: min(var(--text-size, 38px), 5.4vw + 12px);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  color: var(--story-ink);
+}
+.farm-story-page .builder-section h2::after {
+  content: "";
+  display: block;
+  margin-top: 18px;
+  width: 56px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--story-leaf);
+}
+.farm-story-page .title-number { color: var(--story-leaf); }
+.farm-story-page .builder-section p {
+  font-size: var(--text-size, 16.5px);
+  line-height: 1.72;
+  text-wrap: pretty;
+}
+.farm-story-page .builder-image { box-shadow: 0 22px 44px -30px color-mix(in oklab, var(--story-ink) 55%, transparent); }
+
+/* Photo cards: one photo, one paragraph. */
+/* Cards keep their own height, like a pinboard. */
+.farm-story-page [data-story-kind="cards"] .builder-columns { align-items: flex-start; }
+.farm-story-page [data-story-kind="cards"] .builder-column {
+  border: 1px solid var(--story-line);
+  border-radius: 24px;
+  background: var(--story-sage);
+}
+.farm-story-page [data-story-kind="cards"][data-story-tone="mist"] .builder-column { background: var(--story-white); }
+.farm-story-page [data-story-kind="cards"] .builder-image { box-shadow: none; }
+.farm-story-page [data-story-kind="cards"] .builder-column:only-child p.builder-text-size {
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--story-ink);
+  text-align: center;
+  text-wrap: balance;
+}
+.farm-story-page:not([data-editorial-editing]) [data-story-kind="cards"] .builder-column:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 26px 46px -30px color-mix(in oklab, var(--story-ink) 60%, transparent);
+}
+
+.farm-story-page [data-story-kind="cards"] .builder-column:only-child > div { align-items: center; }
+/* A chapter's opening block and the blocks that follow it read as one group. */
+.farm-story-page [data-story-kind="lead"]:has(+ :is([data-story-kind="cards"], [data-story-kind="row"])) .builder-section { padding-bottom: calc(var(--section-padding-y) * 0.3); }
+.farm-story-page [data-story-kind="lead"] + :is([data-story-kind="cards"], [data-story-kind="row"]) .builder-section { padding-top: calc(var(--section-padding-y) * 0.3); }
+
+/* Leaf sprig beside the headings that sit on the right. */
+.farm-story-page .farm-botanical { color: var(--story-leaf); opacity: 0.26; top: 22px; right: max(18px, calc((100% - 1300px) / 2)); }
+.farm-story-page [data-story-kind="lead"]:is([data-editorial-chapter="2"], [data-editorial-chapter="4"], [data-editorial-chapter="6"], [data-editorial-chapter="8"]) > .farm-botanical { display: block; }
+
+/* Opening photo with the title laid over it. While editing, it falls back to plain side-by-side blocks. */
+.farm-story-page:not([data-editorial-editing]) [data-story-kind="hero"] .builder-section { padding: 0; background: var(--story-night); }
+.farm-story-page:not([data-editorial-editing]) [data-story-kind="hero"] .builder-columns { display: grid; grid-template-columns: minmax(0, 1fr); justify-content: stretch; max-width: none; gap: 0; align-items: stretch; }
+.farm-story-page:not([data-editorial-editing]) [data-story-kind="hero"] .builder-column { grid-area: 1 / 1; max-width: none; margin: 0; position: relative; }
+.farm-story-page:not([data-editorial-editing]) [data-story-kind="hero"] .builder-column:has(h2) {
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: clamp(480px, 46vw, 660px);
+  padding: 128px max(24px, calc((100vw - 1130px) / 2)) 64px !important;
+}
+.farm-story-page:not([data-editorial-editing]) [data-story-kind="hero"] .builder-column:has(h2) > div { max-width: 600px; }
+.farm-story-page:not([data-editorial-editing]) [data-story-kind="hero"] .builder-column:has(.builder-image) { padding: 0 !important; }
+.farm-story-page:not([data-editorial-editing]) [data-story-kind="hero"] .builder-column:has(.builder-image) :is(.builder-element, .positioned-element, .relative) { position: static; }
+.farm-story-page:not([data-editorial-editing]) [data-story-kind="hero"] .builder-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  object-position: 70% 50%;
+  box-shadow: none;
+}
+.farm-story-page:not([data-editorial-editing]) [data-story-kind="hero"] .builder-column:has(.builder-image)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, color-mix(in oklab, var(--story-night) 88%, transparent) 0%, color-mix(in oklab, var(--story-night) 58%, transparent) 36%, transparent 68%),
+    linear-gradient(180deg, color-mix(in oklab, var(--story-night) 60%, transparent) 0%, transparent 28%);
+}
+.farm-story-page:not([data-editorial-editing]) [data-story-kind="hero"] h2 {
+  font-size: min(var(--text-size, 66px), 7.2vw + 14px);
+  line-height: 1.02;
+  color: var(--hero-foreground);
+}
+.farm-story-page:not([data-editorial-editing]) [data-story-kind="hero"] h2::after {
+  margin-top: 14px;
+  width: min(340px, 82%);
+  height: 12px;
+  border-radius: 0;
+  background: var(--story-leaf);
+  clip-path: polygon(0 62%, 9% 34%, 26% 22%, 48% 12%, 72% 8%, 100% 0, 93% 34%, 70% 44%, 46% 58%, 22% 78%, 4% 100%);
+}
+.farm-story-page:not([data-editorial-editing]) [data-story-kind="hero"] p {
+  font-size: min(var(--text-size, 20px), 1.6vw + 12px);
+  line-height: 1.5;
+  color: var(--hero-foreground);
+  text-shadow: 0 1px 14px color-mix(in oklab, var(--story-night) 70%, transparent);
+}
+.farm-story-page [data-story-kind="hero"] :is(a, button).rounded-full.bg-primary {
+  padding: 12px 26px;
+  height: auto;
+  font-size: 16px;
+  background: var(--story-leaf);
+  color: var(--story-night);
+  font-weight: 600;
+  box-shadow: 0 14px 30px -14px color-mix(in oklab, var(--story-night) 80%, transparent);
+}
+@keyframes story-rise { from { opacity: 0; translate: 0 22px; } to { opacity: 1; translate: 0 0; } }
+@keyframes story-settle { from { opacity: 0; scale: 1.06; } to { opacity: 1; scale: 1; } }
+
+/* Fades: sections ease in while scrolling, their blocks one after another. */
+@media (prefers-reduced-motion: no-preference) {
+  .farm-story-page:not([data-editorial-editing]) [data-story-kind="hero"] .builder-image { animation: story-settle 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .farm-story-page:not([data-editorial-editing]) [data-story-kind="hero"] .builder-column:has(h2) .builder-element { animation: story-rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .farm-story-page:not([data-editorial-editing]) [data-story-kind="hero"] .builder-column:has(h2) .builder-element:nth-child(2) { animation-delay: 0.18s; }
+  .farm-story-page:not([data-editorial-editing]) [data-story-kind="hero"] .builder-column:has(h2) .builder-element:nth-child(3) { animation-delay: 0.36s; }
+  .farm-story-page:not([data-editorial-editing]) [data-editorial-variant] .builder-column {
+    transition: opacity 0.85s cubic-bezier(0.2, 0.7, 0.2, 1), translate 0.85s cubic-bezier(0.2, 0.7, 0.2, 1), transform 0.35s ease, box-shadow 0.35s ease;
+  }
+  .farm-story-page:not([data-editorial-editing]) [data-editorial-variant] .builder-column:nth-child(2) { transition-delay: 0.14s, 0.14s, 0s, 0s; }
+  .farm-story-page:not([data-editorial-editing]) [data-editorial-variant] .builder-column:nth-child(3) { transition-delay: 0.28s, 0.28s, 0s, 0s; }
+  .farm-story-page:not([data-editorial-editing]) [data-editorial-variant] .builder-column:nth-child(4) { transition-delay: 0.42s, 0.42s, 0s, 0s; }
+  .farm-story-page:not([data-editorial-editing]) [data-reveal="pending"] .builder-column { opacity: 0; translate: 0 28px; }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  /* Four cards in a row become two by two on tablets. */
+  .farm-story-page [data-story-kind="cards"] .builder-column:first-child:nth-last-child(4),
+  .farm-story-page [data-story-kind="cards"] .builder-column:first-child:nth-last-child(4) ~ .builder-column { flex-basis: calc((100% - var(--block-gap)) / 2); }
+}
+@media (max-width: 767px) {
+  .farm-story-page .builder-section { padding-block: min(var(--section-padding-y), 28px); }
+  .farm-story-page .builder-columns { gap: 18px; }
+  .farm-story-page .builder-column:has(h2) { order: -1; }
+  .farm-story-page .builder-section p { font-size: min(var(--text-size, 16.5px), 24px); }
+  .farm-story-page .farm-botanical { width: 70px; height: 70px; top: 8px; right: 10px; }
+  .farm-story-page:not([data-editorial-editing]) [data-story-kind="hero"] .builder-column:has(h2) { min-height: 520px; padding: 112px 22px 44px !important; justify-content: flex-end; }
+  .farm-story-page:not([data-editorial-editing]) [data-story-kind="hero"] .builder-column:has(.builder-image)::after {
+    background: linear-gradient(180deg, color-mix(in oklab, var(--story-night) 55%, transparent) 0%, color-mix(in oklab, var(--story-night) 20%, transparent) 30%, color-mix(in oklab, var(--story-night) 90%, transparent) 78%);
+  }
 }
 /* Image that always spans the full width of its block, keeping the uploaded proportions. */
 .builder-image-full {

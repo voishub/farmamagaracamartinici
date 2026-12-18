@@ -14,6 +14,9 @@ export const Route = createFileRoute("/api/public/img/$key")({
         const res = await fetch(`${url}/rest/v1/site_content?select=value&key=eq.${encodeURIComponent(key)}`, { headers: { apikey: apiKey } });
         if (!res.ok) return new Response("Error", { status: 502 });
         const rows = (await res.json()) as { value: string }[];
+        const value = rows[0]?.value ?? "";
+        // Copies of blocks can point at an already hosted image instead of holding their own data.
+        if (/^https:\/\/[^\s]+$/.test(value) || /^\/api\/public\/img\/img(:|%3A)[^\s/]+$/i.test(value)) return new Response(null, { status: 302, headers: { Location: value, "Cache-Control": "public, max-age=3600" } });
         const match = /^data:(image\/[a-z+.-]+);base64,(.*)$/s.exec(rows[0]?.value ?? "");
         if (!match?.[1] || !match[2]) return new Response("Not found", { status: 404 });
         const bin = Uint8Array.from(atob(match[2]), (c) => c.charCodeAt(0));

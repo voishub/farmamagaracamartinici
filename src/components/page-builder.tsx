@@ -70,10 +70,12 @@ export function SitePage({ slug }: { slug: string }) {
   const blocks = json<Block[]>(layoutKey(slug), slug === "home" ? HOME_DEFAULT : slug.startsWith("post-") ? [{ id: `postintro-${slug.slice(5)}`, type: "postIntro" }] : []);
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const [dragOver, setDragOver] = useState<number | null>(null);
+  // Page-specific editorial styling is scoped by slug; the sections themselves stay ordinary builder sections.
+  const editorial = slug === "potpuno-nova" ? "complete-new-page" : slug === "nova-2" ? "farm-story-page" : undefined;
   const editorialRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (slug !== "potpuno-nova" || editMode || !editorialRef.current || !globalThis.IntersectionObserver || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!editorial || editMode || !editorialRef.current || !globalThis.IntersectionObserver || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const sections = editorialRef.current.querySelectorAll<HTMLElement>("[data-editorial-variant]");
     const observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {
@@ -181,23 +183,31 @@ export function SitePage({ slug }: { slug: string }) {
 
   const heroFirst = blocks[0]?.type === "hero";
   let editorialChapter = -1;
-  const editorialChapters = slug === "potpuno-nova" ? blocks.map((block) => {
-    const columns = json<Column[]>(block.scope ? scopedKey(block.scope, `section:${block.sourceId ?? block.id}`) : `section:${block.id}`, []);
-    if (columns.some((column) => column.elements.some((element) => element.type === "title"))) editorialChapter++;
-    return editorialChapter;
+  const editorialMeta = editorial ? blocks.map((block, index) => {
+    const scoped = (key: string) => block.scope ? scopedKey(block.scope, key) : key;
+    const columns = json<Column[]>(scoped(`section:${block.sourceId ?? block.id}`), []);
+    const has = (column: Column, type: string) => column.elements.some((element) => element.type === type);
+    const titled = columns.some((column) => has(column, "title"));
+    if (titled) editorialChapter++;
+    const kind = index === 0 ? "hero" : titled ? "lead" : columns.length > 0 && columns.every((column) => has(column, "image") && has(column, "text")) ? "cards" : "row";
+    const tone = json<SectionSettings | null>(scoped(`section-style:${block.sourceId ?? block.id}`), null)?.background === "story-mist" ? "mist" : undefined;
+    return { chapter: editorialChapter, kind, tone };
   }) : [];
+  const storyPage = slug === "nova-2";
 
   return (
-    <div ref={editorialRef} className={cn("min-h-screen", slug === "potpuno-nova" && "complete-new-page")} data-editorial-editing={editMode || undefined}>
-      <SiteHeader overlay={heroFirst} slug={slug} blocks={blocks} />
+    <div ref={editorialRef} className={cn("min-h-screen", editorial)} data-editorial-editing={editMode || undefined}>
+      <SiteHeader overlay={heroFirst || (storyPage && !editMode && blocks.length > 0)} slug={slug} blocks={blocks} />
       {blocks.map((b, i) => (
         <div
           key={b.id}
           id={sectionAnchor(b.id)}
           data-menu-section
           data-block-type={b.type}
-          data-editorial-variant={slug === "potpuno-nova" ? i % 4 : undefined}
-          data-editorial-chapter={slug === "potpuno-nova" ? editorialChapters[i] : undefined}
+          data-editorial-variant={editorial ? i % 4 : undefined}
+          data-editorial-chapter={editorialMeta[i]?.chapter}
+          data-story-kind={storyPage ? editorialMeta[i]?.kind : undefined}
+          data-story-tone={storyPage ? editorialMeta[i]?.tone : undefined}
           data-editorial-intro={slug === "potpuno-nova" && i === 0 || undefined}
           data-anchor={json<SectionSettings | null>(b.scope ? scopedKey(b.scope, `section-style:${b.sourceId ?? b.id}`) : `section-style:${b.id}`, null)?.anchor || undefined}
           className={cn("relative", json<SectionSettings | null>(b.scope ? scopedKey(b.scope, `section-style:${b.sourceId ?? b.id}`) : `section-style:${b.id}`, null) && b.type !== "section" && "builder-configured", editMode && "group/block", dragOver === i && dragFrom !== i && "ring-4 ring-edit ring-inset")}
@@ -214,7 +224,7 @@ export function SitePage({ slug }: { slug: string }) {
             setDragOver(null);
           }}
         >
-          {slug === "potpuno-nova" && <svg className="farm-botanical" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+          {editorial && <svg className="farm-botanical" viewBox="0 0 120 120" fill="none" aria-hidden="true">
             <path d="M115 111C81 85 56 64 17 15" stroke="currentColor" strokeWidth="1.4" />
             <path d="M90 92C62 95 42 81 35 67C57 66 77 70 90 92ZM73 73C73 47 82 34 91 29C101 47 94 63 73 73ZM57 55C34 58 16 46 7 32C29 29 46 38 57 55ZM40 36C37 16 41 5 48 1C61 15 55 28 40 36ZM104 102C107 80 116 70 120 68C123 86 119 95 104 102Z" fill="currentColor" />
           </svg>}

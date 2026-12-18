@@ -1,6 +1,7 @@
 import hero from "@/assets/hero.jpg";
 import story from "@/assets/story.jpg";
 import milk from "@/assets/milk.jpg";
+import { storyImages } from "./story-images";
 
 export type Lang = "sr" | "en";
 
@@ -11,6 +12,7 @@ export const defaultImages: Record<string, string> = {
   "education.img": story,
   "visits.img": hero,
   "apartments.img": milk,
+  ...storyImages,
 };
 
 export const defaultTexts: Record<string, { sr: string; en: string }> = {

@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Architecture
+- Photos that ship with a page are Lovable CDN assets listed as default images by element key, referenced by absolute published-origin URL; uploads still override them in the content table. Why: asset pointer paths resolve only on Lovable hosting, and the site is also deployed elsewhere.
 - Page-specific editorial styling must be scoped by page slug while using ordinary saved builder sections. Why: new pages retain all existing editing controls without changing other pages.
 - Element placement uses responsive `position:<id>` overrides and a shared positioning wrapper; nested wrappers defer to the outer element. Why: every content type gets the same controls without duplicate editors, and small-screen placement stays independent.
 - Saved blocks use isolated content namespaces in the existing content table; imports copy snapshots into new namespaces while post lists remain global. Why: edits and section deletion must not alter saved templates, other pages, or stored posts.

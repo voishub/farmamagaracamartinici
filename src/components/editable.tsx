@@ -58,7 +58,7 @@ export function EditableText({
     <>
       {t(k) || editMode ? (
         <PositionedElement id={k} inline={Tag === "span"}><Tag className={cn(className, appearance.fontSize && "builder-text-size", editMode && "editable-outline")} style={{ "--text-size": appearance.fontSize ? `${appearance.fontSize}px` : undefined, ...(appearance.marginTop !== undefined ? { marginTop: appearance.marginTop } : {}), ...(appearance.padding !== undefined ? { padding: appearance.padding } : {}) } as CSSProperties} onClick={openEditor}>
-          {t(k) || <span className="opacity-50">✎ upiši tekst…</span>}
+          {numberedHeading(Tag, t(k)) || t(k) || <span className="opacity-50">✎ upiši tekst…</span>}
         </Tag></PositionedElement>
       ) : null}
       {editMode && (
@@ -95,6 +95,14 @@ export function EditableText({
       )}
     </>
   );
+}
+
+// A leading chapter number ("1. Naslov") gets its own span so a page can accent it; the text itself is unchanged.
+function numberedHeading(tag: ElementType, text: string) {
+  if (tag !== "h2") return null;
+  const match = /^(\d+\.)(\s+)([\s\S]+)$/.exec(text);
+  if (!match) return null;
+  return <><span className="title-number">{match[1]}</span>{match[2]}{match[3]}</>;
 }
 
 async function fileToDataUrl(file: File): Promise<string> {
