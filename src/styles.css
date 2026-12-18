@@ -516,6 +516,23 @@
   .builder-spacer { height: var(--sp-d, 40px); }
 }
 
+/* Vertical placement aligns the image's column with the taller neighboring column. */
+@media (max-width: 767px) {
+  .builder-column:has(> .flex > .builder-element > .positioned-element[data-position-vertical-mobile="top"]) { align-self: flex-start; }
+  .builder-column:has(> .flex > .builder-element > .positioned-element[data-position-vertical-mobile="center"]) { align-self: center; }
+  .builder-column:has(> .flex > .builder-element > .positioned-element[data-position-vertical-mobile="bottom"]) { align-self: flex-end; }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .builder-column:has(> .flex > .builder-element > .positioned-element[data-position-vertical-tablet="top"]) { align-self: flex-start; }
+  .builder-column:has(> .flex > .builder-element > .positioned-element[data-position-vertical-tablet="center"]) { align-self: center; }
+  .builder-column:has(> .flex > .builder-element > .positioned-element[data-position-vertical-tablet="bottom"]) { align-self: flex-end; }
+}
+@media (min-width: 1024px) {
+  .builder-column:has(> .flex > .builder-element > .positioned-element[data-position-vertical-desktop="top"]) { align-self: flex-start; }
+  .builder-column:has(> .flex > .builder-element > .positioned-element[data-position-vertical-desktop="center"]) { align-self: center; }
+  .builder-column:has(> .flex > .builder-element > .positioned-element[data-position-vertical-desktop="bottom"]) { align-self: flex-end; }
+}
+
 /* Placement stays independent at each screen size; offsets preserve document flow. */
 .positioned-element {
   --position-align: var(--position-align-mobile);

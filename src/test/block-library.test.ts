@@ -12,7 +12,7 @@ describe("saved block library", () => {
     "img:gal.gallery.photo": "data:image/png;base64,original",
     "img-radius:gal.gallery.photo": "12",
     "button:button": JSON.stringify({ target: "#kontakt", hideMobile: true }),
-    "position:element.button": JSON.stringify({ desktop: { align: "right", x: -12 }, mobile: { align: "center", x: 0 } }),
+    "position:element.button": JSON.stringify({ desktop: { align: "right", vertical: "center", x: -12 }, mobile: { align: "center", vertical: "bottom", x: 0 } }),
   };
   const reader = { raw: (key: string) => content[key], textFor: () => "", img: () => "" };
   it("preserves both languages, nested layout, images and button settings in a saved snapshot", () => {
@@ -44,6 +44,6 @@ describe("saved block library", () => {
   it("retains independent screen placement when saving and importing a button element", () => {
     const entries = captureBlock({ id: "original", type: "section" }, reader);
     const copy = instantiateBlock({ id: "saved", name: "Block", block: { id: "original", type: "section" } }, entries, "new");
-    expect(JSON.parse(copy.entries[scopedKey("new", "position:element.button")] ?? "{}")).toEqual({ desktop: { align: "right", x: -12 }, mobile: { align: "center", x: 0 } });
+    expect(JSON.parse(copy.entries[scopedKey("new", "position:element.button")] ?? "{}")).toEqual({ desktop: { align: "right", vertical: "center", x: -12 }, mobile: { align: "center", vertical: "bottom", x: 0 } });
   });
 });
