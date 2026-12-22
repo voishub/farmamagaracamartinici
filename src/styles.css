@@ -587,3 +587,8 @@ h2.builder-title-line-visible::after {
   background: var(--primary);
 }
 .builder-title-line-hidden::after { display: none !important; }
+
+/* Both native buttons and link-based button controls use the hand pointer. */
+button, [role="button"], input[type="button"], input[type="submit"], input[type="reset"] {
+  cursor: pointer;
+}

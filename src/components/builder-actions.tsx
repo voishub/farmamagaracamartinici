@@ -68,7 +68,7 @@ export function scrollToAnchor(hash: string): boolean {
   return true;
 }
 
-type ButtonSettings = { sr: string; en: string; action: "link" | "chat" | "scroll" | "document"; target: string; newTab: boolean; variant: "default" | "outline" | "secondary" | "hero" | "heroGhost"; hideMobile?: boolean; hideTablet?: boolean; docName?: string };
+type ButtonSettings = { sr: string; en: string; action: "link" | "chat" | "scroll" | "document"; target: string; newTab: boolean; variant: "default" | "outline" | "secondary" | "hero" | "heroGhost"; hideMobile?: boolean; hideTablet?: boolean; docName?: string; backgroundColor?: string; textColor?: string; borderColor?: string };
 const buttonDefaults: ButtonSettings = { sr: "Novo dugme", en: "New button", action: "link", target: "", newTab: false, variant: "default" };
 
 export function BuilderButton({ id, fallback, className, size }: { id: string; fallback?: Partial<ButtonSettings>; className?: string; size?: "default" | "lg" }) {
@@ -91,6 +91,13 @@ export function BuilderButton({ id, fallback, className, size }: { id: string; f
     : undefined;
   const href = settings.action === "link" ? safeBuilderLink(settings.target) : documentHref;
   const opensDocument = settings.action === "document";
+  const colorStyle = (values: Partial<ButtonSettings>) => ({
+    backgroundColor: /^#[0-9a-f]{6}$/i.test(values.backgroundColor ?? "") ? values.backgroundColor : undefined,
+    color: /^#[0-9a-f]{6}$/i.test(values.textColor ?? "") ? values.textColor : undefined,
+    borderColor: /^#[0-9a-f]{6}$/i.test(values.borderColor ?? "") ? values.borderColor : undefined,
+    borderWidth: /^#[0-9a-f]{6}$/i.test(values.borderColor ?? "") ? 1 : undefined,
+    borderStyle: /^#[0-9a-f]{6}$/i.test(values.borderColor ?? "") ? "solid" as const : undefined,
+  });
   const run = () => {
     if (settings.action === "chat") setChatOpen(true);
     if (settings.action === "scroll") {
@@ -124,8 +131,8 @@ export function BuilderButton({ id, fallback, className, size }: { id: string; f
     : `${settings.hideMobile ? "max-md:hidden" : ""} ${settings.hideTablet ? "md:max-lg:hidden" : ""}`;
   return <>
     <PositionedElement id={`button.${id}`}><div className={`flex min-w-0 flex-wrap items-center gap-2 ${visibility}`}>
-      {href ? <Button asChild variant={settings.variant} size={size} className={`h-auto min-h-9 max-w-full whitespace-normal break-words ${className ?? ""}`}><a href={href} onClick={(e) => { if (href.startsWith("#") && !settings.newTab) { e.preventDefault(); if (!scrollToAnchor(href)) toast.error(lang === "sr" ? "Sekcija nije pronađena" : "Section not found"); } }} target={settings.newTab || opensDocument ? "_blank" : undefined} rel={settings.newTab || opensDocument ? "noopener noreferrer" : undefined}>{label}</a></Button>
-        : <Button variant={settings.variant} disabled={settings.action === "link" || settings.action === "document"} size={size} className={`h-auto min-h-9 max-w-full whitespace-normal break-words ${className ?? ""}`} onClick={run}>{label}</Button>}
+      {href ? <Button asChild style={colorStyle(settings)} variant={settings.variant} size={size} className={`h-auto min-h-9 max-w-full whitespace-normal break-words ${className ?? ""}`}><a href={href} onClick={(e) => { if (href.startsWith("#") && !settings.newTab) { e.preventDefault(); if (!scrollToAnchor(href)) toast.error(lang === "sr" ? "Sekcija nije pronađena" : "Section not found"); } }} target={settings.newTab || opensDocument ? "_blank" : undefined} rel={settings.newTab || opensDocument ? "noopener noreferrer" : undefined}>{label}</a></Button>
+        : <Button style={colorStyle(settings)} variant={settings.variant} disabled={settings.action === "link" || settings.action === "document"} size={size} className={`h-auto min-h-9 max-w-full whitespace-normal break-words ${className ?? ""}`} onClick={run}>{label}</Button>}
       {editMode && <Button variant="outline" size="icon-sm" aria-label="Podesi dugme" title="Podesi dugme" onClick={openDialog}><Settings2 /></Button>}
     </div></PositionedElement>
     <Dialog open={open} onOpenChange={setOpen}><DialogContent className="max-h-[85vh] overflow-y-auto"><DialogHeader><DialogTitle>Podešavanje dugmeta</DialogTitle></DialogHeader>
@@ -147,6 +154,22 @@ export function BuilderButton({ id, fallback, className, size }: { id: string; f
       {(draft.action === "link" || draft.action === "scroll") && <Label className="flex flex-col gap-2">{draft.action === "link" ? "Link ili ankor (npr. #prica, #galerija, #kontakt)" : "Ili upišite ankor (npr. #prica, #galerija, #kontakt)"}<Input value={draft.target} placeholder={draft.action === "link" ? "https://… ili #kontakt" : "#kontakt"} onChange={(e) => change({ target: e.target.value })} /></Label>}
       {(draft.action === "link" || draft.action === "document") && <Label className="flex items-center justify-between gap-3">Otvori u novoj kartici<Switch checked={opensDocument || draft.newTab} disabled={opensDocument} onCheckedChange={(newTab) => change({ newTab })} /></Label>}
       <Label>Izgled dugmeta</Label><Select value={draft.variant} onValueChange={(variant: ButtonSettings["variant"]) => change({ variant })}><SelectTrigger aria-label="Izgled dugmeta"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="default">Puno</SelectItem><SelectItem value="outline">Sa okvirom</SelectItem><SelectItem value="secondary">Blago</SelectItem><SelectItem value="hero">Glavno (naglašeno)</SelectItem><SelectItem value="heroGhost">Prozirno</SelectItem></SelectContent></Select>
+      <div className="space-y-3 rounded-lg border p-3">
+        <p className="text-sm font-medium">Boje dugmeta</p>
+        {([
+          ["backgroundColor", "Boja pozadine", "#53734f"],
+          ["textColor", "Boja teksta", "#ffffff"],
+          ["borderColor", "Boja okvira", "#53734f"],
+        ] as const).map(([field, name, defaultColor]) => <div key={field} className="flex items-center justify-between gap-3">
+          <Label htmlFor={`${id}-${field}`}>{name}</Label>
+          <div className="flex items-center gap-2">
+            <Input id={`${id}-${field}`} type="color" className="h-9 w-14 cursor-pointer p-1" value={draft[field] || defaultColor} onChange={(e) => change({ [field]: e.target.value })} />
+            <Button variant="ghost" size="sm" disabled={!draft[field]} aria-label={`Vrati podrazumijevanu: ${name}`} onClick={() => change({ [field]: "" })}>Vrati</Button>
+          </div>
+        </div>)}
+        <div className="flex justify-center rounded-md bg-muted p-3"><Button type="button" variant={draft.variant} style={colorStyle(draft)}>{draft[lang] || draft.sr || draft.en || "Pregled dugmeta"}</Button></div>
+        <p className="text-xs text-muted-foreground">Boje važe samo za ovo dugme. „Vrati“ vraća boju iz izabranog izgleda.</p>
+      </div>
       <Label className="flex items-center justify-between gap-3">Sakrij na mobilnim telefonima<Switch checked={!!draft.hideMobile} onCheckedChange={(hideMobile) => change({ hideMobile })} /></Label>
       <Label className="flex items-center justify-between gap-3">Sakrij na tabletima<Switch checked={!!draft.hideTablet} onCheckedChange={(hideTablet) => change({ hideTablet })} /></Label>
       <DialogFooter><Button variant="outline" onClick={() => setOpen(false)}>Otkaži</Button><Button disabled={busy} onClick={persist}>{busy ? <Loader2 className="animate-spin" /> : <MousePointerClick />}Sačuvaj</Button></DialogFooter>
