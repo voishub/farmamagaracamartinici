@@ -1,4 +1,5 @@
 # Tasks
+- [x] Add an always-accessible admin page list with explicit editing, confirmed deletion and menu controls; verified signed-in desktop/mobile navigation and cancellation, with deletion covered by tests.
 - [x] Simplify “nova 2” into continuous chapter text with one main photograph per chapter, retaining all supplied text and editing controls.
 - [x] Build “nova 2” after the supplied reference: photo header with overlaid title, numbered green headings, rounded photos and photo cards, 35 unique photos (one per paragraph), scroll fades; verified unchanged text, 35 distinct loaded photos, desktop/mobile, no overflow, menu link. Editing view not checked (no admin sign-in available).
 - [x] Restyle “potpuno nova” to the supplied reference with a single light canvas, green heading rules, botanical accents and consistent chapter-side layouts; verified unchanged text, 35 photos, mobile/desktop, reduced motion and no overflow.

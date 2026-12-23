@@ -63,7 +63,11 @@ export function SiteProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
   const [lang, setLangState] = useState<Lang>("sr");
   const [isAdmin, setIsAdmin] = useState(false);
-  const [editMode, setEditMode] = useState(false);
+  const [editMode, setEditModeState] = useState(() => qc.getQueryData<boolean>(["editor_mode"]) ?? false);
+  const setEditMode = (value: boolean) => {
+    qc.setQueryData(["editor_mode"], value);
+    setEditModeState(value);
+  };
   const [chatOpen, setChatOpen] = useState(false);
 
   useEffect(() => {

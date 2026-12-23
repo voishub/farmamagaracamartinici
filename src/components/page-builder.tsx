@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import {
@@ -13,11 +13,10 @@ import { ImportBlockButton, SaveBlockButton } from "@/components/block-library";
 import { captureBlock, scopedKey, type LibraryBlock } from "@/lib/block-library";
 import { EditableImage, EditableText, RadiusButton, useImageRadius } from "@/components/editable";
 import { AdminBar } from "@/components/admin-bar";
+import { PagesDialog } from "@/components/pages-dialog";
 import { ChatWidget } from "@/components/chat-widget";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import logo from "@/assets/donkey-logo.png";
@@ -447,96 +446,8 @@ function SiteHeader({ overlay, slug, blocks }: { overlay: boolean; slug: string;
           </div>
         </div>
       </nav>
-      {editMode && <PagesDialog open={pagesOpen} onOpenChange={setPagesOpen} />}
+      {editMode && <PagesDialog open={pagesOpen} onOpenChange={setPagesOpen} currentSlug={slug} />}
     </header>
-  );
-}
-
-function slugify(s: string) {
-  return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "dj")
-    .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
-}
-
-function PagesDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
-  const { json, raw, save, t } = useSite();
-  const navigate = useNavigate();
-  const pages = json<PageInfo[]>("pages", []);
-  const toggleMenu = (slug: string) =>
-    save({ pages: JSON.stringify(pages.map((p) => p.slug === slug ? { ...p, inMenu: p.inMenu === false } : p)) }).catch((e) => toast.error(e.message));
-  const toggleRobots = (slug: string) => {
-    const next = raw(robotsKey(slug)) === "noindex" ? "index" : "noindex";
-    save({ [robotsKey(slug)]: next })
-      .then(() => toast.success(next === "noindex" ? "Postavljeno na noindex" : "Postavljeno na index"))
-      .catch((e) => toast.error(e.message));
-  };
-  const [sr, setSr] = useState("");
-  const [en, setEn] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  const create = async () => {
-    const slug = slugify(sr || en);
-    if (!slug) { toast.error("Upišite naziv stranice"); return; }
-    if (pages.some((p) => p.slug === slug)) { toast.error("Stranica s tim nazivom već postoji"); return; }
-    setBusy(true);
-    try {
-      await save({
-        pages: JSON.stringify([...pages, { slug, inMenu: true }]),
-        [`t:page.${slug}.title:sr`]: sr || en,
-        [`t:page.${slug}.title:en`]: en || sr,
-        [layoutKey(slug)]: JSON.stringify([{ id: newId(), type: "text" }]),
-      });
-      toast.success("Stranica napravljena i dodata u meni — dodajte blokove i sekcije dugmetom „Dodaj blok”");
-      setSr(""); setEn("");
-      onOpenChange(false);
-      navigate({ to: "/p/$slug", params: { slug } });
-    } catch (e) {
-      toast.error((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-  const del = async (slug: string) => {
-    if (!confirm("Obrisati ovu stranicu?")) return;
-    await save({ pages: JSON.stringify(pages.filter((p) => p.slug !== slug)) });
-    toast.success("Stranica obrisana");
-  };
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="text-foreground">
-        <DialogHeader><DialogTitle>Stranice</DialogTitle></DialogHeader>
-        <ul className="space-y-2">
-          <li className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm">
-            <span>Početna (glavna stranica)</span>
-            <Button size="sm" variant={raw(robotsKey("home")) === "noindex" ? "secondary" : "outline"} onClick={() => toggleRobots("home")}>
-              {raw(robotsKey("home")) === "noindex" ? "Noindex" : "Index"}
-            </Button>
-          </li>
-          {pages.map((p) => (
-            <li key={p.slug} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm">
-              <Link to="/p/$slug" params={{ slug: p.slug }} onClick={() => onOpenChange(false)} className="hover:underline">
-                {t(`page.${p.slug}.title`) || p.slug}
-              </Link>
-              <div className="ml-auto flex items-center gap-2">
-                <Button size="sm" variant={raw(robotsKey(p.slug)) === "noindex" ? "secondary" : "outline"} onClick={() => toggleRobots(p.slug)}>
-                  {raw(robotsKey(p.slug)) === "noindex" ? "Noindex" : "Index"}
-                </Button>
-                <label className="flex items-center gap-2 text-xs"><Switch checked={p.inMenu !== false} onCheckedChange={() => toggleMenu(p.slug)} /> U meniju</label>
-                <Button size="icon" variant="ghost" onClick={() => del(p.slug)} title="Obriši"><Trash2 /></Button>
-              </div>
-            </li>
-          ))}
-        </ul>
-        <div className="space-y-3 border-t pt-4">
-          <p className="font-medium">Nova stranica</p>
-          <div className="space-y-1"><Label>Naziv (crnogorski)</Label><Input value={sr} onChange={(e) => setSr(e.target.value)} placeholder="npr. Proizvodi" /></div>
-          <div className="space-y-1"><Label>Naziv (English)</Label><Input value={en} onChange={(e) => setEn(e.target.value)} placeholder="e.g. Products" /></div>
-        </div>
-        <DialogFooter>
-          <Button onClick={create} disabled={busy}>{busy && <Loader2 className="animate-spin" />} Dodaj stranicu</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }
 

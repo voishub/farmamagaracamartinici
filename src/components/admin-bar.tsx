@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Eye, EyeOff, FileText, Loader2, LogOut, PencilLine, UserPlus } from "lucide-react";
+import { Eye, EyeOff, FileText, Files, Loader2, LogOut, PencilLine, UserPlus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { robotsKey, useSite } from "@/lib/site-content";
 import { addAdminByEmail } from "@/lib/admin.functions";
@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PagesDialog } from "@/components/pages-dialog";
 
 export function AdminBar({ slug }: { slug: string }) {
   const { isAdmin, editMode, setEditMode, raw, save } = useSite();
@@ -18,6 +19,7 @@ export function AdminBar({ slug }: { slug: string }) {
   const [busy, setBusy] = useState(false);
   const [robotsBusy, setRobotsBusy] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
+  const [pagesOpen, setPagesOpen] = useState(false);
   const [adminEmail, setAdminEmail] = useState("");
   const [adminBusy, setAdminBusy] = useState(false);
   const qc = useQueryClient();
@@ -90,13 +92,14 @@ export function AdminBar({ slug }: { slug: string }) {
 
   return (
     <>
-      <div className="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-full border bg-card px-4 py-2 text-sm shadow-xl">
+      <div className="fixed bottom-6 left-1/2 z-50 flex w-max max-w-[calc(100vw-1rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-2xl border bg-card px-4 py-2 text-sm shadow-xl">
         <label className="flex items-center gap-2 font-medium">
           <PencilLine className="size-4 text-edit" />
           Uređivanje
           <Switch checked={editMode} onCheckedChange={setEditMode} />
         </label>
         <span className="h-5 w-px bg-border" />
+        <Button size="sm" variant="outline" onClick={() => setPagesOpen(true)}><Files /> Spisak stranica</Button>
         <Button
           size="sm"
           variant={noindex ? "secondary" : "ghost"}
@@ -119,6 +122,7 @@ export function AdminBar({ slug }: { slug: string }) {
           <LogOut />
         </Button>
       </div>
+      <PagesDialog open={pagesOpen} onOpenChange={setPagesOpen} currentSlug={slug} />
 
       <Dialog open={adminOpen} onOpenChange={setAdminOpen}>
         <DialogContent>
