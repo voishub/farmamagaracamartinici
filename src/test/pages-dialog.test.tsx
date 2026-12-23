@@ -57,6 +57,28 @@ describe("page management", () => {
     expect(screen.queryByRole("button", { name: "Obriši stranicu nova 2" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Obriši stranicu Skrivena" })).toBeInTheDocument();
   });
+  it("renames an existing page in all three languages without changing its address", async () => {
+    render(<PagesDialog open onOpenChange={close} currentSlug="home" />);
+    fireEvent.click(screen.getByRole("button", { name: "Promijeni naziv stranice nova 2" }));
+    fireEvent.change(screen.getByLabelText("Naziv (crnogorski) — nova 2"), { target: { value: "Naša farma" } });
+    fireEvent.change(screen.getByLabelText("Naziv (English) — nova 2"), { target: { value: "Our farm" } });
+    fireEvent.change(screen.getByLabelText("Naziv (Deutsch) — nova 2"), { target: { value: "Unser Hof" } });
+    fireEvent.click(screen.getByRole("button", { name: "Sačuvaj naziv" }));
+    await waitFor(() => expect(save).toHaveBeenCalledWith({
+      "t:page.nova-2.title:sr": "Naša farma",
+      "t:page.nova-2.title:en": "Our farm",
+      "t:page.nova-2.title:de": "Unser Hof",
+    }));
+    expect(save.mock.calls[0]?.[0]).not.toHaveProperty("pages");
+  });
+  it("offers the same three-language renaming for the main page", () => {
+    content["main-page"] = "nova-2";
+    render(<PagesDialog open onOpenChange={close} currentSlug="nova-2" />);
+    fireEvent.click(screen.getByRole("button", { name: "Promijeni naziv stranice nova 2" }));
+    expect(screen.getByLabelText("Naziv (crnogorski) — nova 2")).toBeInTheDocument();
+    expect(screen.getByLabelText("Naziv (English) — nova 2")).toBeInTheDocument();
+    expect(screen.getByLabelText("Naziv (Deutsch) — nova 2")).toBeInTheDocument();
+  });
   it("saves the German name of a new page next to the other two", async () => {
     render(<PagesDialog open onOpenChange={close} currentSlug="home" />);
     fireEvent.change(screen.getByLabelText("Naziv (crnogorski)"), { target: { value: "Proizvodi" } });
