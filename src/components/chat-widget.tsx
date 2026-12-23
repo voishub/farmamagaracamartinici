@@ -65,7 +65,7 @@ export function ChatWidget() {
     onError: (err) => {
       const m = err.message || "";
       if (m.includes("429")) toast.error(lang === "sr" ? "Previše zahtjeva, pokušajte kasnije." : lang === "de" ? "Zu viele Anfragen, bitte später erneut versuchen." : "Too many requests, try later.");
-      else if (m.includes("402")) toast.error(lang === "sr" ? "AI krediti su potrošeni." : "AI credits exhausted.");
+      else if (m.includes("402")) toast.error(lang === "sr" ? "AI krediti su potrošeni." : lang === "de" ? "Das KI-Guthaben ist aufgebraucht." : "AI credits exhausted.");
       else toast.error(m || "Error");
     },
   });
@@ -102,7 +102,7 @@ export function ChatWidget() {
               <p className="font-display text-base font-semibold leading-tight">{c.title}</p>
               <p className="text-xs text-muted-foreground">{c.sub}</p>
             </div>
-            <Button size="icon-sm" variant="ghost" onClick={() => setChatOpen(false)} aria-label="Close">
+            <Button size="icon-sm" variant="ghost" onClick={() => setChatOpen(false)} aria-label={lang === "sr" ? "Zatvori" : lang === "de" ? "Schließen" : "Close"}>
               <X />
             </Button>
           </div>

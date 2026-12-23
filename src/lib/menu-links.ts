@@ -3,7 +3,7 @@ export type SectionMenuLink = { id: string; sectionId: string; sr: string; en: s
 
 export const sectionAnchor = (id: string) => `section-${id}`;
 
-export function defaultSectionLinks(blocks: MenuBlock[], textFor: (key: string, lang: "sr" | "en") => string): SectionMenuLink[] {
+export function defaultSectionLinks(blocks: MenuBlock[], textFor: (key: string, lang: "sr" | "en" | "de") => string): SectionMenuLink[] {
   const entries = [
     ["story", "nav.story"], ["milk", "nav.milk"], ["education", "nav.education"],
     ["visits", "nav.visits"], ["apartments", "nav.apartments"], ["contact", "nav.contact"],
@@ -11,7 +11,7 @@ export function defaultSectionLinks(blocks: MenuBlock[], textFor: (key: string, 
   return entries.flatMap(([type, key]) => {
     if (!type || !key) return [];
     const block = blocks.find((b) => b.type === type) ?? (type === "story" ? blocks.find((b) => b.type === "section") : undefined);
-    return block ? [{ id: type, sectionId: block.id, sr: textFor(key, "sr"), en: textFor(key, "en") }] : [];
+    return block ? [{ id: type, sectionId: block.id, sr: textFor(key, "sr"), en: textFor(key, "en"), de: textFor(key, "de") }] : [];
   });
 }
 

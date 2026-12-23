@@ -30,6 +30,7 @@ export const defaultImages: Record<string, string> = {
 
 export const defaultTexts: Record<string, { sr: string; en: string; de?: string }> = {
   "brand.name": { sr: "Farma Magarica", en: "Donkey Farm" },
+  "page.home.title": { sr: "Prva početna", en: "First home page", de: "Erste Startseite" },
   "nav.home": { sr: "Početna", en: "Home" },
   "nav.story": { sr: "Naša priča", en: "Our story" },
   "nav.milk": { sr: "Mlijeko", en: "Milk" },

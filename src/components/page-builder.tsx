@@ -14,6 +14,7 @@ import { captureBlock, scopedKey, type LibraryBlock } from "@/lib/block-library"
 import { EditableImage, EditableText, RadiusButton, useImageRadius } from "@/components/editable";
 import { AdminBar } from "@/components/admin-bar";
 import { PagesDialog } from "@/components/pages-dialog";
+import { MAIN_PAGE_KEY, mainPageSlug, otherPages, type PageInfo } from "@/lib/pages";
 import { ChatWidget } from "@/components/chat-widget";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -28,7 +29,7 @@ import { MenuEditor, type MenuTarget } from "@/components/menu-editor";
 import { availableSectionLinks, defaultSectionLinks, sectionAnchor, type SectionMenuLink } from "@/lib/menu-links";
 
 export type Block = LibraryBlock;
-export type PageInfo = { slug: string; inMenu?: boolean };
+export type { PageInfo } from "@/lib/pages";
 
 const BUILTIN: Record<string, string> = {
   hero: "Glavna slika (naslovna)",
@@ -323,7 +324,7 @@ function IconBtn({ children, ...p }: { children: ReactNode; title: string; onCli
 }
 
 function SiteHeader({ overlay, slug, blocks }: { overlay: boolean; slug: string; blocks: Block[] }) {
-  const { lang, setLang, editMode, save, json, t, textFor } = useSite();
+  const { lang, setLang, editMode, save, json, raw, t, textFor } = useSite();
   const links = availableSectionLinks(json<SectionMenuLink[]>(`menu:${slug}`, defaultSectionLinks(blocks, textFor)), blocks);
   const targets: MenuTarget[] = blocks.map((block, index) => {
     const columns = json<{ elements: { id: string; type: string }[] }[]>(`section:${block.id}`, []);
@@ -332,6 +333,7 @@ function SiteHeader({ overlay, slug, blocks }: { overlay: boolean; slug: string;
     return { ...block, label: `${index + 1}. ${title || BUILTIN[block.type] || CUSTOM[block.type] || block.type}` };
   });
   const pages = json<PageInfo[]>("pages", []);
+  const main = mainPageSlug(raw(MAIN_PAGE_KEY), pages);
   const [pagesOpen, setPagesOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -379,7 +381,7 @@ function SiteHeader({ overlay, slug, blocks }: { overlay: boolean; slug: string;
           {editMode ? (
             <EditableImage k="logo" alt="Logo" fallback={logo} compact eager wrapperClassName="w-10 shrink-0" />
           ) : (
-            <Link to="/" aria-label="Početna stranica" className="w-10 shrink-0">
+            <Link to="/" aria-label={localized({ sr: "Početna stranica", en: "Home page", de: "Startseite" }, lang)} className="w-10 shrink-0">
               <EditableImage k="logo" alt="Logo" fallback={logo} eager />
             </Link>
           )}
@@ -392,7 +394,7 @@ function SiteHeader({ overlay, slug, blocks }: { overlay: boolean; slug: string;
             </button>
           )}
         </div>
-        <button type="button" onClick={() => setMenuOpen((v) => !v)} aria-label={menuOpen ? "Zatvori meni" : "Otvori meni"} aria-expanded={menuOpen} className="shrink-0 rounded-md p-2 md:hidden">
+        <button type="button" onClick={() => setMenuOpen((v) => !v)} aria-label={localized(menuOpen ? { sr: "Zatvori meni", en: "Close menu", de: "Menü schließen" } : { sr: "Otvori meni", en: "Open menu", de: "Menü öffnen" }, lang)} aria-expanded={menuOpen} className="shrink-0 rounded-md p-2 md:hidden">
           {menuOpen ? <X className="size-6" /> : <Menu className="size-6" />}
         </button>
         <div onClickCapture={(e) => {
@@ -416,14 +418,14 @@ function SiteHeader({ overlay, slug, blocks }: { overlay: boolean; slug: string;
           requestAnimationFrame(() => align("smooth"));
           [700, 1300, 2000].forEach((ms) => setTimeout(() => align("auto"), ms));
         }} className={cn("w-full flex-col items-start gap-4 pb-2 text-base md:flex md:w-auto md:flex-row md:flex-wrap md:items-center md:gap-5 md:pb-0 md:text-sm", menuOpen ? "flex" : "hidden")}>
-          {slug !== "home" && <Link to="/"><EditableText k="nav.home" /></Link>}
-          {links.map((link) => slug === "home" ? (
+          {slug !== main && <Link to="/"><EditableText k="nav.home" /></Link>}
+          {links.map((link) => slug === main ? (
             <Link key={link.id} to="/" hash={sectionAnchor(link.sectionId)} className="break-words hover:underline">{localized(link, lang)}</Link>
           ) : (
             <Link key={link.id} to="/p/$slug" params={{ slug }} hash={sectionAnchor(link.sectionId)} className="break-words hover:underline">{localized(link, lang)}</Link>
           ))}
           {editMode && <MenuEditor slug={slug} links={links} targets={targets} />}
-          {pages.filter((p) => p.inMenu !== false).map((p) => (
+          {otherPages(pages, main).filter((p) => p.inMenu !== false).map((p) => (
             <Link key={p.slug} to="/p/$slug" params={{ slug: p.slug }} activeProps={{ className: "underline underline-offset-4" }}>
               <EditableText k={`page.${p.slug}.title`} />
             </Link>
@@ -709,14 +711,14 @@ function GalleryBlock({ id, embedded = false }: { id: string; embedded?: boolean
               <div className="relative flex w-full items-center justify-center">
                 <img src={img(`gal.${id}.${items[view]}`)} alt="" className="mx-auto block h-auto max-h-[80vh] w-auto max-w-full object-contain" />
                 {items.length > 1 && <>
-                  <Button size="icon" variant="secondary" aria-label="Prethodna slika" className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full shadow" onClick={() => go(-1)}><ChevronLeft /></Button>
-                  <Button size="icon" variant="secondary" aria-label="Sljedeća slika" className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full shadow" onClick={() => go(1)}><ChevronRight /></Button>
+                  <Button size="icon" variant="secondary" aria-label={localized({ sr: "Prethodna slika", en: "Previous image", de: "Vorheriges Bild" }, lang)} className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full shadow" onClick={() => go(-1)}><ChevronLeft /></Button>
+                  <Button size="icon" variant="secondary" aria-label={localized({ sr: "Sljedeća slika", en: "Next image", de: "Nächstes Bild" }, lang)} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full shadow" onClick={() => go(1)}><ChevronRight /></Button>
                 </>}
               </div>
               {items.length > 1 && (
                 <div className="flex flex-wrap justify-center gap-2">
                   {items.map((iid, i) => (
-                    <button key={iid} type="button" aria-label={`Slika ${i + 1}`} onClick={() => setView(i)} className={cn("size-2.5 rounded-full bg-background/60 transition", i === view && "scale-125 bg-background")} />
+                    <button key={iid} type="button" aria-label={`${localized({ sr: "Slika", en: "Image", de: "Bild" }, lang)} ${i + 1}`} onClick={() => setView(i)} className={cn("size-2.5 rounded-full bg-background/60 transition", i === view && "scale-125 bg-background")} />
                   ))}
                 </div>
               )}

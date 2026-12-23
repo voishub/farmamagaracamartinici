@@ -1,4 +1,5 @@
 # Tasks
+- [x] Choose the main page from the page list, confirm deletion in a dialog, German name for new pages, assistant replies in ME/EN/DE; verified in the signed-in preview (writes stubbed) and by ten assistant questions. German replies from the fallback model can contain a wrong word; main model untested (daily free quota used up).
 - [x] Add an always-accessible admin page list with explicit editing, confirmed deletion and menu controls; verified signed-in desktop/mobile navigation and cancellation, with deletion covered by tests.
 - [x] Simplify “nova 2” into continuous chapter text with one main photograph per chapter, retaining all supplied text and editing controls.
 - [x] Build “nova 2” after the supplied reference: photo header with overlaid title, numbered green headings, rounded photos and photo cards, 35 unique photos (one per paragraph), scroll fades; verified unchanged text, 35 distinct loaded photos, desktop/mobile, no overflow, menu link. Editing view not checked (no admin sign-in available).

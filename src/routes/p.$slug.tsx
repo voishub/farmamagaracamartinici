@@ -1,9 +1,15 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
+import { mainPageFromContent } from "@/lib/pages";
 import { SiteProvider, contentQuery, robotsMeta } from "@/lib/site-content";
 import { SitePage } from "@/components/page-builder";
 
 export const Route = createFileRoute("/p/$slug")({
-  loader: async ({ context }) => context.queryClient.ensureQueryData(contentQuery),
+  loader: async ({ context, params }) => {
+    const content = await context.queryClient.ensureQueryData(contentQuery);
+    // The main page lives at the root address only.
+    if (params.slug === mainPageFromContent(content)) throw redirect({ to: "/" });
+    return content;
+  },
   head: ({ params, loaderData }) => {
     const name = loaderData?.[`t:page.${params.slug}.title:sr`] ?? params.slug;
     const title = `${name} — Farma Magarica`;
