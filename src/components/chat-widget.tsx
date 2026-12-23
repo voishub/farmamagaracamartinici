@@ -26,7 +26,7 @@ const copy = {
   sr: {
     title: "Asistent za mlijeko",
     sub: "Pitajte o upotrebi magarećeg mlijeka",
-    empty: "Zdravo! Pitajte me bilo šta o magarećem mlijeku.",
+    empty: "Pitajte o magarećem mlijeku.",
     placeholder: "Npr. Kako se koristi za kožu?",
     thinking: "Razmišljam...",
     suggestions: ["Kako čuvati mlijeko?", "Koliko piti dnevno?", "Da li je dobro za djecu?"],
@@ -34,7 +34,7 @@ const copy = {
   en: {
     title: "Milk assistant",
     sub: "Ask about using donkey milk",
-    empty: "Hello! Ask me anything about donkey milk.",
+    empty: "Ask about donkey milk.",
     placeholder: "E.g. How is it used for skin?",
     thinking: "Thinking...",
     suggestions: ["How to store the milk?", "How much per day?", "Is it good for kids?"],
