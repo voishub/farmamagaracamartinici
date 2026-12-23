@@ -29,6 +29,13 @@
       "when": 1796031308493,
       "tag": "0003_restrict_button_documents_read",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798024723163,
+      "tag": "0004_scope_site_content_read",
+      "breakpoints": true
     }
   ]
 }

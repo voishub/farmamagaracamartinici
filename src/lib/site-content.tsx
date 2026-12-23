@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { queryOptions, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { defaultImages, isLang, resolveText, type Lang } from "./content-defaults";
-import { scopedKey } from "./block-library";
+import { libraryKey, scopedKey } from "./block-library";
 
 export const robotsKey = (slug: string) => `robots:${slug}`;
 export function robotsMeta(content: Record<string, string> | undefined, slug: string) {
@@ -98,6 +98,10 @@ export function SiteProvider({ children }: { children: ReactNode }) {
         .eq("user_id", data.user.id)
         .eq("role", "admin");
       setIsAdmin(!!roles?.length);
+      if (!roles?.length) return;
+      // The saved block list is readable by admins only, so it is missing from content loaded before sign-in.
+      const { data: library } = await supabase.from("site_content").select("value").eq("key", libraryKey).maybeSingle();
+      if (library) qc.setQueryData(contentQuery.queryKey, (old: Record<string, string> | undefined) => ({ ...old, [libraryKey]: library.value }));
     };
     check();
     const { data: sub } = supabase.auth.onAuthStateChange((event) => {

@@ -47,7 +47,11 @@ export function SaveBlockButton({ block, column }: { block: LibraryBlock; column
       const entries = await resolveImages(captureBlock(block, site, column));
       const id = crypto.randomUUID();
       const saved: SavedBlock = { id, name: name.trim(), block: { ...block, sourceId: block.sourceId ?? block.id, scope: id } };
-      await site.save({ ...Object.fromEntries(Object.entries(entries).map(([key, value]) => [scopedKey(id, key), value])), [libraryKey]: JSON.stringify([...site.json<SavedBlock[]>(libraryKey, []), saved]) });
+      // Read the list from the database: only admins can read it, so the page's loaded copy may lack it.
+      const { data: stored, error: listError } = await supabase.from("site_content").select("value").eq("key", libraryKey).maybeSingle();
+      if (listError) throw listError;
+      const existing = stored ? JSON.parse(stored.value) as SavedBlock[] : [];
+      await site.save({ ...Object.fromEntries(Object.entries(entries).map(([key, value]) => [scopedKey(id, key), value])), [libraryKey]: JSON.stringify([...existing, saved]) });
       setOpen(false); setName(""); toast.success("Blok je sačuvan u biblioteci");
     } catch { toast.error("Blok nije sačuvan. Pokušajte ponovo."); } finally { setBusy(false); }
   };
