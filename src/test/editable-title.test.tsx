@@ -12,6 +12,7 @@ vi.mock("@/lib/site-content", () => ({
     editMode: true,
     save,
     json: () => appearance,
+    raw: () => undefined,
   }),
 }));
 

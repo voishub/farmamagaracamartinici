@@ -92,7 +92,7 @@ export async function handleChat(request: Request) {
   }
   const messages = Array.isArray(body.messages) ? body.messages.slice(-30) : [];
   if (!messages.length) return Response.json({ error: "No messages" }, { status: 400 });
-  const lang = body.lang === "en" ? "English" : "Montenegrin/Serbian (Latin script)";
+  const lang = body.lang === "en" ? "English" : body.lang === "de" ? "German" : "Montenegrin/Serbian (Latin script)";
 
   const knowledge = await loadKnowledge();
   const system = buildChatSystem(knowledge, lang);

@@ -1,4 +1,4 @@
-import { defaultTexts } from "./content-defaults";
+import { defaultTexts, type Lang } from "./content-defaults";
 
 export type LibraryBlock = { id: string; type: string; sourceId?: string; scope?: string };
 export type SavedBlock = { id: string; name: string; block: LibraryBlock };
@@ -9,13 +9,14 @@ export function scopedKey(scope: string, key: string): string {
   return colon < 0 ? `copy.${scope}.${key}` : `${key.slice(0, colon)}:copy.${scope}.${key.slice(colon + 1)}`;
 }
 
-type Reader = { raw: (key: string) => string | undefined; textFor: (key: string, lang: "sr" | "en") => string; img: (key: string) => string };
+type Reader = { raw: (key: string) => string | undefined; textFor: (key: string, lang: Lang) => string; img: (key: string) => string };
 export function captureBlock(block: LibraryBlock, reader: Reader, column?: unknown): Record<string, string> {
   const entries: Record<string, string> = {};
   const read = (key: string) => reader.raw(block.scope ? scopedKey(block.scope, key) : key);
   const copy = (key: string) => { const value = read(key); if (value !== undefined) entries[key] = value; };
   const text = (key: string) => {
     for (const lang of ["sr", "en"] as const) entries[`t:${key}:${lang}`] = read(`t:${key}:${lang}`) ?? reader.textFor(key, lang);
+    copy(`t:${key}:de`);
     copy(`text-style:${key}`);
     copy(`position:${key}`);
   };

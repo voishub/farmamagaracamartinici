@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { ArrowLeft, ArrowRight, Eye, EyeOff, Plus, Trash2 } from "lucide-react";
 import { useSite } from "@/lib/site-content";
+import { localized } from "@/lib/content-defaults";
 import { EditableImage, EditableText } from "@/components/editable";
 import { Button } from "@/components/ui/button";
 
@@ -74,14 +75,14 @@ export function PostsBlock({ id, embedded }: { id: string; embedded?: boolean })
     <section className={embedded ? "w-full" : "mx-auto max-w-6xl px-6 py-20"}>
       <EditableText k={`blk.${id}.title`} as="h2" className="mb-10 font-display text-4xl font-semibold" />
       {editMode && <Button className="mb-8" onClick={create}><Plus /> Nova objava</Button>}
-      {shown.length === 0 && <p className="text-muted-foreground">{lang === "en" ? "No news yet." : "Još nema objava."}</p>}
+      {shown.length === 0 && <p className="text-muted-foreground">{localized({ sr: "Još nema objava.", en: "No news yet.", de: "Noch keine Neuigkeiten." }, lang)}</p>}
       <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
         {shown.map((p, i) => (
           <article key={p.slug} className={"relative" + (p.hidden ? " opacity-60" : "") + " overflow-hidden rounded-2xl border bg-card shadow-sm"}>
             {p.hidden && <span className="absolute right-3 top-3 z-20 rounded-full bg-edit px-3 py-1 text-xs font-medium text-edit-foreground">Skriveno (draft)</span>}
             <EditableImage k={`post.${p.slug}`} alt="" wrapperClassName="w-full" className="w-full" />
             <div className="space-y-3 p-6">
-              <time className="text-xs uppercase tracking-wide text-muted-foreground">{new Date(p.date).toLocaleDateString(lang === "en" ? "en-GB" : "sr-Latn-ME")}</time>
+              <time className="text-xs uppercase tracking-wide text-muted-foreground">{new Date(p.date).toLocaleDateString(lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : "sr-Latn-ME")}</time>
               <h3 className="font-display text-2xl font-semibold leading-tight">
                 <Link to="/novosti/$slug" params={{ slug: p.slug }} className="hover:underline">
                   <EditableText k={`post.${p.slug}.title`} />
@@ -122,10 +123,10 @@ export function PostIntro({ slug }: { slug: string }) {
   const { lang, isAdmin } = useSite();
   const post = usePosts().find((p) => p.slug === slug);
   if ((post?.hidden || post?.archived) && !isAdmin)
-    return <p className="mx-auto max-w-3xl px-6 py-32 text-center text-muted-foreground">{lang === "en" ? "This post is not available." : "Ova objava nije dostupna."}</p>;
+    return <p className="mx-auto max-w-3xl px-6 py-32 text-center text-muted-foreground">{localized({ sr: "Ova objava nije dostupna.", en: "This post is not available.", de: "Dieser Beitrag ist nicht verfügbar." }, lang)}</p>;
   return (
     <article className="mx-auto max-w-3xl px-6 pt-16 pb-8">
-      {post && <time className="text-sm uppercase tracking-wide text-muted-foreground">{new Date(post.date).toLocaleDateString(lang === "en" ? "en-GB" : "sr-Latn-ME")}</time>}
+      {post && <time className="text-sm uppercase tracking-wide text-muted-foreground">{new Date(post.date).toLocaleDateString(lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : "sr-Latn-ME")}</time>}
       <EditableText k={`post.${slug}.title`} as="h1" className="mt-2 block font-display text-4xl font-semibold sm:text-5xl" />
       <EditableImage k={`post.${slug}`} alt="" wrapperClassName="mt-8 w-full" className="w-full" />
       <EditableText k={`post.${slug}.body`} as="div" className="mt-8 block whitespace-pre-line text-lg leading-relaxed" />

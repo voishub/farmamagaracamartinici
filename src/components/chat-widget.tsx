@@ -39,6 +39,14 @@ const copy = {
     thinking: "Thinking...",
     suggestions: ["How to store the milk?", "How much per day?", "Is it good for kids?"],
   },
+  de: {
+    title: "Milch-Assistent",
+    sub: "Fragen zur Anwendung von Eselsmilch",
+    empty: "Fragen Sie nach Eselsmilch.",
+    placeholder: "Z. B. Wie wird sie für die Haut verwendet?",
+    thinking: "Ich überlege...",
+    suggestions: ["Wie bewahrt man die Milch auf?", "Wie viel pro Tag?", "Ist sie gut für Kinder?"],
+  },
 };
 
 export function ChatWidget() {
@@ -56,7 +64,7 @@ export function ChatWidget() {
     transport,
     onError: (err) => {
       const m = err.message || "";
-      if (m.includes("429")) toast.error(lang === "sr" ? "Previše zahtjeva, pokušajte kasnije." : "Too many requests, try later.");
+      if (m.includes("429")) toast.error(lang === "sr" ? "Previše zahtjeva, pokušajte kasnije." : lang === "de" ? "Zu viele Anfragen, bitte später erneut versuchen." : "Too many requests, try later.");
       else if (m.includes("402")) toast.error(lang === "sr" ? "AI krediti su potrošeni." : "AI credits exhausted.");
       else toast.error(m || "Error");
     },
@@ -142,7 +150,7 @@ export function ChatWidget() {
               )}
               {status === "error" && error && (
                 <p className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
-                  {error.message || (lang === "sr" ? "Greška asistenta." : "Assistant error.")}
+                  {error.message || (lang === "sr" ? "Greška asistenta." : lang === "de" ? "Fehler des Assistenten." : "Assistant error.")}
                 </p>
               )}
               {status === "submitted" && <Shimmer className="text-sm">{c.thinking}</Shimmer>}

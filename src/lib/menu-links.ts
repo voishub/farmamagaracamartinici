@@ -1,5 +1,5 @@
 export type MenuBlock = { id: string; type: string };
-export type SectionMenuLink = { id: string; sectionId: string; sr: string; en: string };
+export type SectionMenuLink = { id: string; sectionId: string; sr: string; en: string; de?: string };
 
 export const sectionAnchor = (id: string) => `section-${id}`;
 

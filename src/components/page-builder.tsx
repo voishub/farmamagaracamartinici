@@ -8,6 +8,7 @@ import {
   FolderInput, Menu,
 } from "lucide-react";
 import { robotsKey, ScopedSiteProvider, useSite } from "@/lib/site-content";
+import { LANGS, langLabels, localized } from "@/lib/content-defaults";
 import { ImportBlockButton, SaveBlockButton } from "@/components/block-library";
 import { captureBlock, scopedKey, type LibraryBlock } from "@/lib/block-library";
 import { EditableImage, EditableText, RadiusButton, useImageRadius } from "@/components/editable";
@@ -418,9 +419,9 @@ function SiteHeader({ overlay, slug, blocks }: { overlay: boolean; slug: string;
         }} className={cn("w-full flex-col items-start gap-4 pb-2 text-base md:flex md:w-auto md:flex-row md:flex-wrap md:items-center md:gap-5 md:pb-0 md:text-sm", menuOpen ? "flex" : "hidden")}>
           {slug !== "home" && <Link to="/"><EditableText k="nav.home" /></Link>}
           {links.map((link) => slug === "home" ? (
-            <Link key={link.id} to="/" hash={sectionAnchor(link.sectionId)} className="break-words hover:underline">{link[lang] || link.sr || link.en}</Link>
+            <Link key={link.id} to="/" hash={sectionAnchor(link.sectionId)} className="break-words hover:underline">{localized(link, lang)}</Link>
           ) : (
-            <Link key={link.id} to="/p/$slug" params={{ slug }} hash={sectionAnchor(link.sectionId)} className="break-words hover:underline">{link[lang] || link.sr || link.en}</Link>
+            <Link key={link.id} to="/p/$slug" params={{ slug }} hash={sectionAnchor(link.sectionId)} className="break-words hover:underline">{localized(link, lang)}</Link>
           ))}
           {editMode && <MenuEditor slug={slug} links={links} targets={targets} />}
           {pages.filter((p) => p.inMenu !== false).map((p) => (
@@ -434,13 +435,13 @@ function SiteHeader({ overlay, slug, blocks }: { overlay: boolean; slug: string;
             </button>
           )}
           <div className={cn("flex rounded-full border p-0.5 text-xs", solid ? "border-border" : "border-hero-foreground/40")}>
-            {(["sr", "en"] as const).map((l) => (
+            {LANGS.map((l) => (
               <button
                 key={l}
                 onClick={() => setLang(l)}
                 className={cn("rounded-full px-3 py-1 uppercase", lang === l && (solid ? "bg-menu-foreground text-menu-background" : "bg-hero-foreground text-foreground"))}
               >
-                {l === "sr" ? "ME" : "EN"}
+                {langLabels[l]}
               </button>
             ))}
           </div>
@@ -593,7 +594,7 @@ function HeroBlock() {
         <EditableText k="hero.title" as="h1" className="max-w-3xl text-3xl font-semibold leading-[1.1] sm:text-5xl lg:text-7xl" />
         <EditableText k="hero.subtitle" as="p" className="mt-3 max-w-xl text-base opacity-90 sm:mt-6 sm:text-lg" />
         <div className="mt-6 flex flex-col gap-3 sm:mt-8 sm:flex-row sm:flex-wrap">
-          <BuilderButton id="hero-cta" size="lg" className="w-full text-sm sm:w-auto sm:min-h-12 sm:px-8 sm:text-base" fallback={{ sr: textFor("hero.cta", "sr"), en: textFor("hero.cta", "en"), action: "chat", variant: "hero" }} />
+          <BuilderButton id="hero-cta" size="lg" className="w-full text-sm sm:w-auto sm:min-h-12 sm:px-8 sm:text-base" fallback={{ sr: textFor("hero.cta", "sr"), en: textFor("hero.cta", "en"), de: textFor("hero.cta", "de"), action: "chat", variant: "hero" }} />
           <BuilderButton id="hero-cta2" size="lg" className="w-full text-sm sm:w-auto sm:min-h-12 sm:px-8 sm:text-base" fallback={{ sr: textFor("hero.cta2", "sr"), en: textFor("hero.cta2", "en"), action: "link", target: "#prica", variant: "heroGhost" }} />
         </div>
       </div>
@@ -656,7 +657,7 @@ function ChatBlock() {
       <EditableImage k="logo" alt="" fallback={logo} wrapperClassName="mx-auto w-24" />
       <EditableText k="chat.title" as="h2" className="mt-6 text-4xl font-semibold" />
       <EditableText k="chat.text" as="p" className="mx-auto mt-4 max-w-xl text-lg text-muted-foreground" />
-      <div className="mt-8 flex justify-center"><BuilderButton id="chat-cta" size="lg" fallback={{ sr: textFor("hero.cta", "sr"), en: textFor("hero.cta", "en"), action: "chat", variant: "hero" }} /></div>
+      <div className="mt-8 flex justify-center"><BuilderButton id="chat-cta" size="lg" fallback={{ sr: textFor("hero.cta", "sr"), en: textFor("hero.cta", "en"), de: textFor("hero.cta", "de"), action: "chat", variant: "hero" }} /></div>
     </section>
   );
 }
@@ -785,7 +786,7 @@ function GalleryBlock({ id, embedded = false }: { id: string; embedded?: boolean
         )}
       </div>
       {!editMode && items.length > limit && (
-        <div className="mt-8 text-center"><Button variant="outline" onClick={() => setLimit((l) => l + 9)}>{lang === "en" ? "Show more" : "Prikaži više"}</Button></div>
+        <div className="mt-8 text-center"><Button variant="outline" onClick={() => setLimit((l) => l + 9)}>{localized({ sr: "Prikaži više", en: "Show more", de: "Mehr anzeigen" }, lang)}</Button></div>
       )}
       {editMode && <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => addFiles(e.target.files)} />}
       {!editMode && items.length === 0 && <p className="mt-6 text-center text-muted-foreground">—</p>}

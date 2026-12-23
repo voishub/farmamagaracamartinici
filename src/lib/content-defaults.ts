@@ -3,7 +3,20 @@ import story from "@/assets/story.jpg";
 import milk from "@/assets/milk.jpg";
 import { storyImages } from "./story-images";
 
-export type Lang = "sr" | "en";
+export type Lang = "sr" | "en" | "de";
+export const LANGS = ["sr", "en", "de"] as const;
+export const langLabels: Record<Lang, string> = { sr: "ME", en: "EN", de: "DE" };
+export const isLang = (value: unknown): value is Lang => value === "sr" || value === "en" || value === "de";
+type Localized = { sr?: string; en?: string; de?: string };
+// German falls back to English, then to the original, wherever a translation is not entered yet.
+export function localized(value: Localized, lang: Lang): string {
+  return (lang === "de" ? value.de || value.en || value.sr : value[lang] || value.sr || value.en) || "";
+}
+export function resolveText(read: (key: string) => string | undefined, key: string, lang: Lang): string {
+  const own = read(`t:${key}:${lang}`) ?? defaultTexts[key]?.[lang];
+  if (lang === "de" && !own) return resolveText(read, key, "en");
+  return own ?? "";
+}
 
 export const defaultImages: Record<string, string> = {
   hero,
@@ -15,7 +28,7 @@ export const defaultImages: Record<string, string> = {
   ...storyImages,
 };
 
-export const defaultTexts: Record<string, { sr: string; en: string }> = {
+export const defaultTexts: Record<string, { sr: string; en: string; de?: string }> = {
   "brand.name": { sr: "Farma Magarica", en: "Donkey Farm" },
   "nav.home": { sr: "Početna", en: "Home" },
   "nav.story": { sr: "Naša priča", en: "Our story" },

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, ArrowUpRight, ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { ScopedSiteProvider, useSite } from "@/lib/site-content";
+import { localized } from "@/lib/content-defaults";
 import { scopedKey, type LibraryBlock } from "@/lib/block-library";
 import { SectionSettingsButton, sectionStyle, type SectionSettings } from "@/components/section-editor";
 import { Button } from "@/components/ui/button";
@@ -131,9 +132,9 @@ export function CollapsibleGroupSection({ id, renderChild, blockLabel, addableTy
             className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-background/85 px-5 py-2 text-sm font-medium text-muted-foreground shadow-sm backdrop-blur-sm transition-colors hover:bg-background hover:text-foreground"
           >
             {expanded ? (
-              <>{lang === "en" ? "Show less" : "Prikaži manje"} <ChevronUp className="size-4" /></>
+              <>{localized({ sr: "Prikaži manje", en: "Show less", de: "Weniger anzeigen" }, lang)} <ChevronUp className="size-4" /></>
             ) : (
-              <>{lang === "en" ? "Read more" : "Pročitaj više"} <ChevronDown className="size-4" /></>
+              <>{localized({ sr: "Pročitaj više", en: "Read more", de: "Weiterlesen" }, lang)} <ChevronDown className="size-4" /></>
             )}
           </button>
         </div>

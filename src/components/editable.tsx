@@ -20,10 +20,11 @@ export function EditableText({
   as?: ElementType;
   className?: string;
 }) {
-  const { t, textFor, editMode, save, json } = useSite();
+  const { t, textFor, editMode, save, json, raw } = useSite();
   const [open, setOpen] = useState(false);
   const [sr, setSr] = useState("");
   const [en, setEn] = useState("");
+  const [de, setDe] = useState("");
   const [saving, setSaving] = useState(false);
   const [fontSize, setFontSize] = useState(0);
   const [marginTop, setMarginTop] = useState(0);
@@ -40,6 +41,7 @@ export function EditableText({
     e.stopPropagation();
     setSr(textFor(k, "sr"));
     setEn(textFor(k, "en"));
+    setDe(raw(`t:${k}:de`) ?? "");
     setFontSize(appearance.fontSize ?? 0);
     setMarginTop(appearance.marginTop ?? 0);
     setPadding(appearance.padding ?? 0);
@@ -56,7 +58,9 @@ export function EditableText({
     setSaving(true);
     try {
       const style = { ...appearance, fontSize, marginTop, padding, ...(isHeading && lineTouched ? { line: lineVisible, lineWidth } : {}) };
-      await save({ [`t:${k}:sr`]: sr, [`t:${k}:en`]: en, [`text-style:${k}`]: JSON.stringify(style) });
+      // German is stored only once entered, so untranslated texts keep falling back to English.
+      const german = de || raw(`t:${k}:de`) !== undefined ? { [`t:${k}:de`]: de } : {};
+      await save({ [`t:${k}:sr`]: sr, [`t:${k}:en`]: en, ...german, [`text-style:${k}`]: JSON.stringify(style) });
       toast.success("Sačuvano");
       setOpen(false);
     } catch (err) {
@@ -87,6 +91,10 @@ export function EditableText({
               <div className="space-y-2">
                 <Label>English</Label>
                 <Textarea rows={4} value={en} onChange={(e) => setEn(e.target.value)} />
+              </div>
+              <div className="space-y-2">
+                <Label>Deutsch (prazno = prikazuje se engleski)</Label>
+                <Textarea rows={4} value={de} onChange={(e) => setDe(e.target.value)} />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <Label className="flex flex-col gap-2">Veličina slova (px, 0 = osnovna)<Input aria-label="Veličina slova" type="number" min={0} max={120} value={fontSize} onChange={(e) => setFontSize(Math.min(120, Math.max(0, Number(e.target.value))))} /></Label>

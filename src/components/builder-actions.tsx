@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Clock, Facebook, FileText, Globe, Instagram, Loader2, Mail, MapPin, MessageCircle, Phone, Plus, Trash2, Upload, Youtube, MousePointerClick, Settings2, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useSite } from "@/lib/site-content";
+import { localized } from "@/lib/content-defaults";
 import { supabase } from "@/integrations/supabase/client";
 import { DOCUMENT_ACCEPT, documentMimeType, documentValidationError } from "@/lib/documents";
 import { Button } from "@/components/ui/button";
@@ -68,7 +69,7 @@ export function scrollToAnchor(hash: string): boolean {
   return true;
 }
 
-type ButtonSettings = { sr: string; en: string; action: "link" | "chat" | "scroll" | "document"; target: string; newTab: boolean; variant: "default" | "outline" | "secondary" | "hero" | "heroGhost"; hideMobile?: boolean; hideTablet?: boolean; docName?: string; backgroundColor?: string; textColor?: string; borderColor?: string };
+type ButtonSettings = { sr: string; en: string; de?: string; action: "link" | "chat" | "scroll" | "document"; target: string; newTab: boolean; variant: "default" | "outline" | "secondary" | "hero" | "heroGhost"; hideMobile?: boolean; hideTablet?: boolean; docName?: string; backgroundColor?: string; textColor?: string; borderColor?: string };
 const buttonDefaults: ButtonSettings = { sr: "Novo dugme", en: "New button", action: "link", target: "", newTab: false, variant: "default" };
 
 export function BuilderButton({ id, fallback, className, size }: { id: string; fallback?: Partial<ButtonSettings>; className?: string; size?: "default" | "lg" }) {
@@ -85,7 +86,7 @@ export function BuilderButton({ id, fallback, className, size }: { id: string; f
     setDraft(settings); setPendingFile(null); setOpen(true);
   };
   const change = (patch: Partial<ButtonSettings>) => setDraft((old) => ({ ...old, ...patch }));
-  const label = settings[lang] || settings.sr || settings.en;
+  const label = localized(settings, lang);
   const documentHref = settings.action === "document" && /^[a-f0-9-]{36}$/i.test(settings.target)
     ? `/api/public/doc/${encodeURIComponent(settings.target)}?name=${encodeURIComponent(settings.docName || "document")}`
     : undefined;
@@ -101,7 +102,7 @@ export function BuilderButton({ id, fallback, className, size }: { id: string; f
   const run = () => {
     if (settings.action === "chat") setChatOpen(true);
     if (settings.action === "scroll") {
-      if (!scrollToAnchor(settings.target)) toast.error(lang === "sr" ? "Sekcija nije pronađena" : "Section not found");
+      if (!scrollToAnchor(settings.target)) toast.error(localized({ sr: "Sekcija nije pronađena", en: "Section not found", de: "Abschnitt nicht gefunden" }, lang));
     }
   };
   const persist = async () => {
@@ -131,13 +132,14 @@ export function BuilderButton({ id, fallback, className, size }: { id: string; f
     : `${settings.hideMobile ? "max-md:hidden" : ""} ${settings.hideTablet ? "md:max-lg:hidden" : ""}`;
   return <>
     <PositionedElement id={`button.${id}`}><div className={`flex min-w-0 flex-wrap items-center gap-2 ${visibility}`}>
-      {href ? <Button asChild style={colorStyle(settings)} variant={settings.variant} size={size} className={`h-auto min-h-9 max-w-full whitespace-normal break-words ${className ?? ""}`}><a href={href} onClick={(e) => { if (href.startsWith("#") && !settings.newTab) { e.preventDefault(); if (!scrollToAnchor(href)) toast.error(lang === "sr" ? "Sekcija nije pronađena" : "Section not found"); } }} target={settings.newTab || opensDocument ? "_blank" : undefined} rel={settings.newTab || opensDocument ? "noopener noreferrer" : undefined}>{label}</a></Button>
+      {href ? <Button asChild style={colorStyle(settings)} variant={settings.variant} size={size} className={`h-auto min-h-9 max-w-full whitespace-normal break-words ${className ?? ""}`}><a href={href} onClick={(e) => { if (href.startsWith("#") && !settings.newTab) { e.preventDefault(); if (!scrollToAnchor(href)) toast.error(localized({ sr: "Sekcija nije pronađena", en: "Section not found", de: "Abschnitt nicht gefunden" }, lang)); } }} target={settings.newTab || opensDocument ? "_blank" : undefined} rel={settings.newTab || opensDocument ? "noopener noreferrer" : undefined}>{label}</a></Button>
         : <Button style={colorStyle(settings)} variant={settings.variant} disabled={settings.action === "link" || settings.action === "document"} size={size} className={`h-auto min-h-9 max-w-full whitespace-normal break-words ${className ?? ""}`} onClick={run}>{label}</Button>}
       {editMode && <Button variant="outline" size="icon-sm" aria-label="Podesi dugme" title="Podesi dugme" onClick={openDialog}><Settings2 /></Button>}
     </div></PositionedElement>
     <Dialog open={open} onOpenChange={setOpen}><DialogContent className="max-h-[85vh] overflow-y-auto"><DialogHeader><DialogTitle>Podešavanje dugmeta</DialogTitle></DialogHeader>
       <Label className="flex flex-col gap-2">Tekst dugmeta (ME)<Input value={draft.sr} onChange={(e) => change({ sr: e.target.value })} /></Label>
       <Label className="flex flex-col gap-2">Tekst dugmeta (EN)<Input value={draft.en} onChange={(e) => change({ en: e.target.value })} /></Label>
+      <Label className="flex flex-col gap-2">Tekst dugmeta (DE)<Input value={draft.de ?? ""} onChange={(e) => change({ de: e.target.value })} /></Label>
       <Label>Na klik</Label><Select value={draft.action} onValueChange={(action: ButtonSettings["action"]) => change({ action })}><SelectTrigger aria-label="Na klik"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="link">Otvori link</SelectItem><SelectItem value="document">Otvori dokument</SelectItem><SelectItem value="chat">Otvori chatbot</SelectItem><SelectItem value="scroll">Idi do sekcije</SelectItem></SelectContent></Select>
       {draft.action === "document" && <div className="space-y-2 rounded-lg border p-3">
         <Label htmlFor={`document-${id}`} className="flex items-center gap-2"><FileText className="size-4" />PDF, DOC, DOCX ili TXT (najviše 10 MB)</Label>
@@ -167,7 +169,7 @@ export function BuilderButton({ id, fallback, className, size }: { id: string; f
             <Button variant="ghost" size="sm" disabled={!draft[field]} aria-label={`Vrati podrazumijevanu: ${name}`} onClick={() => change({ [field]: "" })}>Vrati</Button>
           </div>
         </div>)}
-        <div className="flex justify-center rounded-md bg-muted p-3"><Button type="button" variant={draft.variant} style={colorStyle(draft)}>{draft[lang] || draft.sr || draft.en || "Pregled dugmeta"}</Button></div>
+        <div className="flex justify-center rounded-md bg-muted p-3"><Button type="button" variant={draft.variant} style={colorStyle(draft)}>{localized(draft, lang) || "Pregled dugmeta"}</Button></div>
         <p className="text-xs text-muted-foreground">Boje važe samo za ovo dugme. „Vrati“ vraća boju iz izabranog izgleda.</p>
       </div>
       <Label className="flex items-center justify-between gap-3">Sakrij na mobilnim telefonima<Switch checked={!!draft.hideMobile} onCheckedChange={(hideMobile) => change({ hideMobile })} /></Label>
@@ -218,7 +220,7 @@ export function BuilderSocialLinks({ id }: { id: string }) {
   </>;
 }
 
-type ContactItem = { icon: string; sr: string; en: string; link: string };
+type ContactItem = { icon: string; sr: string; en: string; de?: string; link: string };
 const contactIcons: { id: string; name: string; Icon: LucideIcon }[] = [
   { id: "pin", name: "Lokacija", Icon: MapPin },
   { id: "phone", name: "Telefon", Icon: Phone },
@@ -252,7 +254,7 @@ export function BuilderContact({ id }: { id: string }) {
     <PositionedElement id={`contact.${id}`}>{settings.length > 0 && <ul className="flex min-w-0 flex-col gap-3">
       {settings.map((item, index) => {
         const Icon = contactIcons.find((c) => c.id === item.icon)?.Icon ?? MapPin;
-        const label = item[lang] || item.sr || item.en;
+        const label = localized(item, lang);
         const href = safeBuilderLink(item.link ?? "");
         const content = <span className="flex min-w-0 items-center gap-3"><span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-card text-primary"><Icon className="size-5" /></span><span className="min-w-0 break-words">{label}</span></span>;
         return <li key={index} className="min-w-0">{href ? <a href={href} className="flex min-w-0 items-center hover:underline">{content}</a> : content}</li>;
@@ -267,6 +269,7 @@ export function BuilderContact({ id }: { id: string }) {
         </div>
         <Label className="flex flex-col gap-2">Tekst (ME)<Input value={item.sr} onChange={(e) => changeItem(index, { sr: e.target.value })} /></Label>
         <Label className="flex flex-col gap-2">Tekst (EN)<Input value={item.en} onChange={(e) => changeItem(index, { en: e.target.value })} /></Label>
+        <Label className="flex flex-col gap-2">Tekst (DE)<Input value={item.de ?? ""} onChange={(e) => changeItem(index, { de: e.target.value })} /></Label>
         <Label className="flex flex-col gap-2">Link (nije obavezno)<Input value={item.link} placeholder="https://, mailto: ili tel:" onChange={(e) => changeItem(index, { link: e.target.value })} /></Label>
       </div>)}
       <Button variant="outline" className="self-start" onClick={() => setDraft((old) => [...old, { icon: "pin", sr: "Novi podatak", en: "New item", link: "" }])}><Plus />Dodaj podatak</Button>

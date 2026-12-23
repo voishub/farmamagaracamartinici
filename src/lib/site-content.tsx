@@ -2,7 +2,7 @@ import type React from "react";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { queryOptions, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { defaultImages, defaultTexts, type Lang } from "./content-defaults";
+import { defaultImages, isLang, resolveText, type Lang } from "./content-defaults";
 import { scopedKey } from "./block-library";
 
 export const robotsKey = (slug: string) => `robots:${slug}`;
@@ -10,17 +10,29 @@ export function robotsMeta(content: Record<string, string> | undefined, slug: st
   return { name: "robots", content: content?.[robotsKey(slug)] === "noindex" ? "noindex, nofollow" : "index, follow" };
 }
 
+// The Data API returns at most 1,000 rows per request, so read the table page by page.
+async function readAllRows<T extends { key: string }>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown; count: number | null }>): Promise<T[]> {
+  const size = 1000;
+  const rows: T[] = [];
+  for (;;) {
+    const { data, error, count } = await page(rows.length, rows.length + size - 1);
+    if (error) throw error;
+    if (!data?.length) return rows;
+    rows.push(...data);
+    // The exact total ends the loop without one more empty request.
+    if (count !== null && rows.length >= count) return rows;
+  }
+}
+
 export const contentQuery = queryOptions({
   queryKey: ["site_content"],
   queryFn: async () => {
     const map: Record<string, string> = {};
-    const { data, error } = await supabase.from("site_content").select("key,value").not("key", "like", "img:%");
-    if (error) throw error;
-    for (const row of data ?? []) map[row.key] = row.value;
+    const texts = await readAllRows((from, to) => supabase.from("site_content").select("key,value", { count: "exact" }).not("key", "like", "img:%").order("key").range(from, to));
+    for (const row of texts) map[row.key] = row.value;
     // Images are only listed here; the browser fetches each one as a cached file, so pages render without waiting for them.
-    const { data: imgKeys, error: keyErr } = await supabase.from("site_content").select("key,updated_at").like("key", "img:%");
-    if (keyErr) throw keyErr;
-    for (const row of imgKeys ?? []) map[row.key] = `/api/public/img/${encodeURIComponent(row.key)}?v=${new Date(row.updated_at).getTime()}`;
+    const images = await readAllRows((from, to) => supabase.from("site_content").select("key,updated_at", { count: "exact" }).like("key", "img:%").order("key").range(from, to));
+    for (const row of images) map[row.key] = `/api/public/img/${encodeURIComponent(row.key)}?v=${new Date(row.updated_at).getTime()}`;
     return map;
   },
   retry: 2,
@@ -56,8 +68,12 @@ export function SiteProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const saved = localStorage.getItem("lang");
-    if (saved === "en" || saved === "sr") setLangState(saved);
+    if (isLang(saved)) setLangState(saved);
   }, []);
+
+  useEffect(() => {
+    document.documentElement.lang = lang === "sr" ? "sr-Latn" : lang;
+  }, [lang]);
 
   const setLang = (l: Lang) => {
     setLangState(l);
@@ -87,7 +103,7 @@ export function SiteProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const textFor = useCallback(
-    (key: string, l: Lang) => content[`t:${key}:${l}`] ?? defaultTexts[key]?.[l] ?? "",
+    (key: string, l: Lang) => resolveText((k) => content[k], key, l),
     [content],
   );
   const t = useCallback((key: string) => textFor(key, lang), [textFor, lang]);
@@ -125,7 +141,7 @@ export function useSite() {
 export function ScopedSiteProvider({ scope, children }: { scope: string; children: ReactNode }) {
   const parent = useSite();
   const raw = (key: string) => parent.raw(scopedKey(scope, key));
-  const textFor = (key: string, lang: Lang) => raw(`t:${key}:${lang}`) ?? defaultTexts[key]?.[lang] ?? "";
+  const textFor = (key: string, lang: Lang) => resolveText(raw, key, lang);
   const json = <T,>(key: string, fallback: T): T => { const value = raw(key); if (!value) return fallback; try { return JSON.parse(value) as T; } catch { return fallback; } };
   return <SiteCtx.Provider value={{ ...parent, raw, json, textFor, t: (key) => textFor(key, parent.lang), img: (key) => raw(`img:${key}`) || defaultImages[key] || "", save: (entries) => parent.save(Object.fromEntries(Object.entries(entries).map(([key, value]) => [scopedKey(scope, key), value]))) }}>{children}</SiteCtx.Provider>;
 }
